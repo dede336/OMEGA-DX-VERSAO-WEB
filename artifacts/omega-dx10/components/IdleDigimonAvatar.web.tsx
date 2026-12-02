@@ -74,6 +74,34 @@ const FRAMED_MODELS = new Map<string, number>([
   ['blackimperialdramondm', require('../assets/models/black-imperialdramon-dm.glb')],
 ]);
 
+// Match the visible silhouette of the reference avatars across the idle cycle.
+const MODEL_SCALE_ADJUSTMENTS = new Map<string, number>([
+  // Baby reference: Jyarimon.
+  ['botamon', 0.535],
+  ['punimon', 0.575],
+  ['poyomon', 0.59],
+  ['yuramon', 0.571],
+  ['yukimibotamon', 0.534],
+  ['chibomon', 0.755],
+  // Training references: Nyaromon and Koromon.
+  ['tokomon', 1.079],
+  ['gigimon', 1.115],
+  ['tanemon', 0.855],
+  ['tsunomon', 0.883],
+  ['demiveemon', 0.821],
+  // Give Rookie models a consistent upper size limit in the same card.
+  ['agumon', 0.8],
+  ['agumonx', 0.628],
+  ['blackagumonx', 0.628],
+  ['piyomon', 0.603],
+  ['gabumon', 0.8],
+  ['guilmon', 0.697],
+  ['palmon', 0.768],
+  ['patamon', 0.8],
+  ['salamon', 0.76],
+  ['veemon', 0.679],
+]);
+
 const FRAMED_CAMERA = {
   'camera-target': '0m 0m 0m',
   'camera-orbit': '25deg 75deg 2.60m',
@@ -184,6 +212,7 @@ export function IdleDigimonAvatar({ characterId, name, size, fallback, framedSca
   const framedModel = FRAMED_MODELS.get(idKey) ?? FRAMED_MODELS.get(nameKey);
   const model = framedModel ?? MODELS.get(idKey) ?? MODELS.get(nameKey);
   if (!model) return fallback;
+  const sizeAdjustment = MODEL_SCALE_ADJUSTMENTS.get(idKey) ?? MODEL_SCALE_ADJUSTMENTS.get(nameKey) ?? 1;
   const uri = Asset.fromModule(model).uri;
   const framed = framedModel !== undefined;
   return (
@@ -194,7 +223,7 @@ export function IdleDigimonAvatar({ characterId, name, size, fallback, framedSca
       size={size}
       fallback={fallback}
       framed={framed}
-      scale={framedScale}
+      scale={framedScale * sizeAdjustment}
       frontAngle={idKey === 'tokomon' || nameKey === 'tokomon' ? 180 : undefined}
     />
   );
