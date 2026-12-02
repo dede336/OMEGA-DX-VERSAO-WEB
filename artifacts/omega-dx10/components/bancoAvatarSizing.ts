@@ -16,6 +16,7 @@ const STAGE_SIZE: Record<RarityId, number> = {
 // Its Banco viewport was 2 × 0.65 times the avatar wrapper, before the 30% increase.
 const BANCO_SIZE_MULTIPLIER = 1.3;
 const BANCO_ADDITIONAL_GROWTH = 1.15;
+const CHAMPION_AND_ABOVE_GROWTH = 1.15;
 const JYARIMON_BODY_HEIGHT = 28 * 2 * 0.65 * BANCO_SIZE_MULTIPLIER;
 const MAX_HORIZONTAL_REACH = 142;
 const MAX_VERTICAL_REACH = 128;
@@ -103,7 +104,8 @@ export function getBancoModelScale(stage: RarityId, id: string, name: string) {
   const [bodyHeight, horizontalReach, verticalReach] = measurement;
   const stageSize = key.endsWith('x') ? STAGE_SIZE.ULTRA : STAGE_SIZE[stage];
   if (stageSize === undefined) return undefined;
-  return BANCO_ADDITIONAL_GROWTH * Math.min(
+  const stageGrowth = stageSize >= STAGE_SIZE.CHAMPION ? CHAMPION_AND_ABOVE_GROWTH : 1;
+  return BANCO_ADDITIONAL_GROWTH * stageGrowth * Math.min(
     JYARIMON_BODY_HEIGHT * stageSize / bodyHeight,
     MAX_HORIZONTAL_REACH / horizontalReach,
     MAX_VERTICAL_REACH / verticalReach,
