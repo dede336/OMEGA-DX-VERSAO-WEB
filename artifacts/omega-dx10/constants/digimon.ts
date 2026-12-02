@@ -74,6 +74,13 @@ export function getRawCatalogDigimons(): CatalogDigimonRaw[] {
   return _rawCatalogDigimons;
 }
 
+function getCanonicalRarity(name: string) {
+  const key = _normKey(name);
+  return LUCEMON_CANONICAL_RARITIES[key] ?? KUDAMON_LINE_CANONICAL_RARITIES[key]
+    ?? CHRONOMON_LINE_CANONICAL_RARITIES[key] ?? FIRE_LINE_CANONICAL_RARITIES[key]
+    ?? getDigimonModelStageCorrection(name);
+}
+
 export function loadCharacterCatalog(chars: CatalogDigimonRaw[], apiUrl: string) {
   // Runtime identity is name-based and stable. Database row numbers are metadata only.
   // Convert every legacy legacy database IDs relation before it can reach gameplay/save data.
@@ -122,7 +129,7 @@ export function loadCharacterCatalog(chars: CatalogDigimonRaw[], apiUrl: string)
         ...(cupimonId ? { evolvesFromId: cupimonId, requiredLevel: 12 } : {}),
       };
     }
-    const canonicalRarity = LUCEMON_CANONICAL_RARITIES[name] ?? KUDAMON_LINE_CANONICAL_RARITIES[name] ?? CHRONOMON_LINE_CANONICAL_RARITIES[name] ?? FIRE_LINE_CANONICAL_RARITIES[name] ?? getDigimonModelStageCorrection(c.name ?? '');
+    const canonicalRarity = getCanonicalRarity(c.name ?? '');
     return canonicalRarity ? { ...c, rarity: canonicalRarity } : c;
   });
 
@@ -264,7 +271,7 @@ export function getCharacter(id: string): Character | undefined {
 
   // Stage names in the UI are derived from rarity. Apply this last so an old
   // server override cannot turn Ultimate into Mega (or alter Baby/Training).
-  const canonicalRarity = LUCEMON_CANONICAL_RARITIES[id] ?? LUCEMON_CANONICAL_RARITIES[_normKey(base.name)] ?? getDigimonModelStageCorrection(base.name);
+  const canonicalRarity = LUCEMON_CANONICAL_RARITIES[id] ?? getCanonicalRarity(base.name);
   return canonicalRarity && merged.rarity !== canonicalRarity
     ? { ...merged, rarity: canonicalRarity }
     : merged;

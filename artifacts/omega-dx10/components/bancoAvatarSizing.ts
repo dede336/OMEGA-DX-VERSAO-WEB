@@ -42,19 +42,19 @@ const MODEL_MEASUREMENTS = new Map<string, readonly [number, number, number]>([
   ['birdramon', [107, 40, 75]],
   ['alphamon', [139, 58, 77]],
   ['alphamonouryuken', [119, 62, 77]],
-  ['dodomon', [59, 44, 44]],
+  ['dodomon', [75, 45, 40]],
   ['dorimon', [77, 35, 44]],
   ['dorugamon', [79, 55, 54]],
-  ['dorugreymon', [46, 66, 76]],
+  ['dorugreymon', [63, 55, 42]],
   ['dorumon', [112, 59, 68]],
-  ['gracenovamon', [59, 56, 54]],
+  ['gracenovamon', [119, 60, 67]],
   ['hisyaryumon', [97, 35, 54]],
   ['lunamon', [108, 74, 58]],
   ['ouryumon', [104, 50, 56]],
-  ['apollomon', [58.17, 39, 69]],
-  ['coronamon', [62, 28, 44]],
-  ['firamon', [49, 29, 41]],
-  ['flaremon', [63.02, 41, 76]],
+  ['apollomon', [136, 50, 77]],
+  ['coronamon', [139, 52, 77]],
+  ['firamon', [117, 53, 77]],
+  ['flaremon', [139, 47, 77]],
   ['ginryumon', [94, 61, 51]],
   ['ryudamon', [103, 64, 64]],
   ['aeroveedramon', [34, 33, 28]],
@@ -148,7 +148,7 @@ export function getBancoModelScale(stage: RarityId, id: string, name: string) {
 
   const [bodyHeight, horizontalReach, verticalReach] = measurement;
   const modelGrowth = key === 'sunmon' || key === 'moonmon' ? 1.35 : getModelGrowth(key);
-  const stageSize = key.endsWith('x') ? STAGE_SIZE.ULTRA : STAGE_SIZE[stage];
+  const stageSize = STAGE_SIZE[stage];
   if (stageSize === undefined) return undefined;
   const stageGrowth = stageSize >= STAGE_SIZE.CHAMPION ? CHAMPION_AND_ABOVE_GROWTH : 1;
   return BANCO_ADDITIONAL_GROWTH * stageGrowth * modelGrowth * Math.min(
