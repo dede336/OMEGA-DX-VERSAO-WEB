@@ -4,6 +4,7 @@ export interface IdleDigimonAvatarProps {
   characterId: string;
   name?: string;
   size: number;
+  framedScale?: number;
   fallback: ReactNode;
 }
 

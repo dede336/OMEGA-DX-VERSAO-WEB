@@ -693,7 +693,13 @@ export default function BancoScreen() {
                 <View style={st.gridArtwork}>
                   <Image source={getTemaImages(tamerId).banco} style={st.gridThemeImage} resizeMode="contain" />
                   <View style={[st.gridAvatarWrap, !item.isOwned && st.avatarGray]}>
-                    <CharacterAvatar characterId={item.id} showIdleModel size={48} ascensionStars={ownedMaxStars} />
+                    <CharacterAvatar
+                      characterId={item.id}
+                      showIdleModel
+                      idleModelScale={2}
+                      size={48}
+                      ascensionStars={ownedMaxStars}
+                    />
                   </View>
                 </View>
                 <View style={st.gridDetails}>

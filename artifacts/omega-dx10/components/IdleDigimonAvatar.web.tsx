@@ -19,9 +19,9 @@ const FRAMED_CAMERA = {
   'camera-orbit': '25deg 75deg 2.60m',
   'min-camera-orbit': 'auto auto 2.60m',
   'max-camera-orbit': 'auto auto 2.60m',
-  'field-of-view': '18.46deg',
-  'min-field-of-view': '18.46deg',
-  'max-field-of-view': '18.46deg',
+  'field-of-view': '36deg',
+  'min-field-of-view': '36deg',
+  'max-field-of-view': '36deg',
 };
 
 function characterKey(name: string) {
@@ -34,7 +34,14 @@ function characterKey(name: string) {
 
 let viewerRegistration: Promise<unknown> | undefined;
 
-function IdleModel({ uri, name, size, fallback, framed }: { framed: boolean; uri: string; name: string; size: number; fallback: IdleDigimonAvatarProps['fallback'] }) {
+function IdleModel({ uri, name, size, fallback, framed, scale }: {
+  uri: string;
+  name: string;
+  size: number;
+  fallback: IdleDigimonAvatarProps['fallback'];
+  framed: boolean;
+  scale: number;
+}) {
   const viewer = useRef<HTMLElement>(null);
   const [ready, setReady] = useState(false);
   const [loaded, setLoaded] = useState(false);
@@ -66,6 +73,9 @@ function IdleModel({ uri, name, size, fallback, framed }: { framed: boolean; uri
 
   if (failed) return fallback;
 
+  const viewerSize = size * scale;
+  const offset = (size - viewerSize) / 2;
+
   return createElement('div', { style: { position: 'relative', width: size, height: size, pointerEvents: 'none' } },
     !loaded && createElement('div', { style: { position: 'absolute', inset: 0, display: 'grid', placeItems: 'center' } }, fallback),
     ready && createElement('model-viewer', {
@@ -77,17 +87,36 @@ function IdleModel({ uri, name, size, fallback, framed }: { framed: boolean; uri
       reveal: 'auto',
       'interaction-prompt': 'none',
       ...(framed ? FRAMED_CAMERA : { 'camera-orbit': '25deg 75deg auto' }),
-      style: { width: size, height: size, opacity: loaded ? 1 : 0, background: 'transparent' },
+      style: {
+        position: 'absolute',
+        top: offset,
+        left: offset,
+        width: viewerSize,
+        height: viewerSize,
+        opacity: loaded ? 1 : 0,
+        background: 'transparent',
+      },
     }),
   );
 }
 
-export function IdleDigimonAvatar({ characterId, name, size, fallback }: IdleDigimonAvatarProps) {
+export function IdleDigimonAvatar({ characterId, name, size, fallback, framedScale = 1 }: IdleDigimonAvatarProps) {
   const idKey = characterKey(characterId);
   const nameKey = characterKey(name ?? '');
   const framedModel = FRAMED_MODELS.get(idKey) ?? FRAMED_MODELS.get(nameKey);
   const model = framedModel ?? MODELS.get(idKey) ?? MODELS.get(nameKey);
   if (!model) return fallback;
   const uri = Asset.fromModule(model).uri;
-  return <IdleModel key={uri} uri={uri} name={name ?? characterId} size={size} fallback={fallback} framed={framedModel !== undefined} />;
+  const framed = framedModel !== undefined;
+  return (
+    <IdleModel
+      key={uri}
+      uri={uri}
+      name={name ?? characterId}
+      size={size}
+      fallback={fallback}
+      framed={framed}
+      scale={framed ? framedScale : 1}
+    />
+  );
 }

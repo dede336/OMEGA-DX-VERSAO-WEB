@@ -64,6 +64,7 @@ export function AnimatedEgg({ characterId, element, size }: { characterId: strin
 // ─── CharacterAvatar ───────────────────────────────────────────────────────────
 interface AvatarProps {
   showIdleModel?: boolean;
+  idleModelScale?: number;
   characterId: string;
   size?: number;
   borderColor?: string;
@@ -88,7 +89,7 @@ const AVATAR_SCALE: Record<string, number> = {
   agumonSaver:      0.6,
 };
 
-export function CharacterAvatar({ characterId, size = 72, borderColor, bgColor, dimmed, plain, ascensionStars = 0, showIdleModel = false }: AvatarProps) {
+export function CharacterAvatar({ characterId, size = 72, borderColor, bgColor, dimmed, plain, ascensionStars = 0, showIdleModel = false, idleModelScale }: AvatarProps) {
   const img = getCharacterImageSource(characterId);
   const sprite = CHARACTER_SPRITE_SHEETS[characterId];
   const char = getCharacter(characterId) ?? CHARACTERS[characterId];
@@ -134,7 +135,13 @@ export function CharacterAvatar({ characterId, size = 72, borderColor, bgColor, 
       {isEgg ? (
         <AnimatedEgg characterId={characterId} element={char?.element ?? 'NULL'} size={size * 0.6} />
       ) : showIdleModel ? (
-        <IdleDigimonAvatar characterId={characterId} name={char?.name} size={size} fallback={<Feather name="zap" size={size * 0.5} color={bc} />} />
+        <IdleDigimonAvatar
+          characterId={characterId}
+          name={char?.name}
+          size={size}
+          framedScale={idleModelScale}
+          fallback={<Feather name="zap" size={size * 0.5} color={bc} />}
+        />
       ) : sprite ? (
         <SpriteSheet
           source={sprite.source}
