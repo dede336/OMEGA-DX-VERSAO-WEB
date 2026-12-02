@@ -14,26 +14,38 @@ const MODELS = new Map<string, number>([
 
 // These models need extra camera distance to fit their entire idle cycle.
 const WIDE_ORBIT_MODELS = new Map<string, number>([
-  ['alphamon', require('../assets/models/alphamon.glb')],
-  ['alphamonouryuken', require('../assets/models/alphamonouryuken.glb')],
   ['dodomon', require('../assets/models/dodomon.glb')],
-  ['dorimon', require('../assets/models/dorimon.glb')],
-  ['dorugamon', require('../assets/models/dorugamon.glb')],
   ['dorugreymon', require('../assets/models/dorugreymon.glb')],
-  ['dorumon', require('../assets/models/dorumon.glb')],
   ['gracenovamon', require('../assets/models/gracenovamon.glb')],
-  ['hisyaryumon', require('../assets/models/hisyaryumon.glb')],
-  ['lunamon', require('../assets/models/lunamon.glb')],
-  ['ouryumon', require('../assets/models/ouryumon.glb')],
   ['apollomon', require('../assets/models/apollomon.glb')],
   ['coronamon', require('../assets/models/coronamon.glb')],
   ['firamon', require('../assets/models/firamon.glb')],
   ['flaremon', require('../assets/models/flaremon.glb')],
-  ['ginryumon', require('../assets/models/ginryumon.glb')],
-  ['ryudamon', require('../assets/models/ryudamon.glb')],
 ]);
 
 const FRAMED_MODELS = new Map<string, number>([
+  ['birdramon', require('../assets/models/birdramon.glb')],
+  ['bukamon', require('../assets/models/bukamon.glb')],
+  ['dianamon', require('../assets/models/dianamon.glb')],
+  ['garudamon', require('../assets/models/garudamon.glb')],
+  ['gomamon', require('../assets/models/gomamon.glb')],
+  ['hououmon', require('../assets/models/hououmon.glb')],
+  ['ikkakumon', require('../assets/models/ikkakumon.glb')],
+  ['pichimon', require('../assets/models/pichimon.glb')],
+  ['plesiomon', require('../assets/models/plesiomon.glb')],
+  ['vikemon', require('../assets/models/vikemon.glb')],
+  ['yokomon', require('../assets/models/yokomon.glb')],
+  ['zudomon', require('../assets/models/zudomon.glb')],
+  ['alphamon', require('../assets/models/alphamon.glb')],
+  ['alphamonouryuken', require('../assets/models/alphamonouryuken.glb')],
+  ['dorimon', require('../assets/models/dorimon.glb')],
+  ['dorugamon', require('../assets/models/dorugamon.glb')],
+  ['dorumon', require('../assets/models/dorumon.glb')],
+  ['hisyaryumon', require('../assets/models/hisyaryumon.glb')],
+  ['lunamon', require('../assets/models/lunamon.glb')],
+  ['ouryumon', require('../assets/models/ouryumon.glb')],
+  ['ginryumon', require('../assets/models/ginryumon.glb')],
+  ['ryudamon', require('../assets/models/ryudamon.glb')],
   ['gallantmon', require('../assets/models/gallantmon.glb')],
   ['gallantmoncrimsonmode', require('../assets/models/gallantmoncrimsonmode.glb')],
   ['gallantmonx', require('../assets/models/gallantmonx.glb')],
@@ -198,7 +210,7 @@ function IdleModel({ uri, name, size, fallback, framed, scale, bancoCamera = fal
         'max-camera-orbit': wideOrbit ? 'auto auto 190%' : BANCO_AUTO_ORBIT_LIMIT,
       };
 
-  return createElement('div', { style: { position: 'relative', width: size, height: size, pointerEvents: 'none' } },
+  return createElement('div', { style: { position: 'relative', width: size, height: size, pointerEvents: allowOrbit ? 'auto' : 'none' } },
     !loaded && createElement('div', { style: { position: 'absolute', inset: 0, display: 'grid', placeItems: 'center' } }, fallback),
     ready && createElement('model-viewer', {
       ref: viewer,
@@ -210,7 +222,7 @@ function IdleModel({ uri, name, size, fallback, framed, scale, bancoCamera = fal
       'interaction-prompt': 'none',
       ...(allowOrbit && loaded ? {
         'camera-controls': true,
-        'touch-action': 'pan-y',
+        'touch-action': 'none',
         'disable-pan': true,
         'disable-zoom': true,
       } : {}),
@@ -226,6 +238,7 @@ function IdleModel({ uri, name, size, fallback, framed, scale, bancoCamera = fal
         opacity: loaded ? 1 : 0,
         pointerEvents: allowOrbit && loaded ? 'auto' : 'none',
         cursor: allowOrbit && loaded ? 'grab' : undefined,
+        touchAction: allowOrbit && loaded ? 'none' : undefined,
         background: 'transparent',
         '--progress-bar-height': '0px',
       },
@@ -264,7 +277,7 @@ export function IdleDigimonAvatar({ characterId, name, size, fallback, framedSca
       allowOrbit={allowOrbit}
       frontAngle={isTokomon ? 0 : undefined}
       orientation={orientation}
-      animationName={isTokomon ? 'walk' : 'idle'}
+      animationName='idle'
     />
   );
 }

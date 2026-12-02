@@ -28,23 +28,35 @@ export const BANCO_AUTO_ORBIT_LIMIT = 'auto auto 130%';
 // Median body height and maximum horizontal/vertical reach from the frame
 // center, measured with the Banco camera across 12 animation samples.
 const MODEL_MEASUREMENTS = new Map<string, readonly [number, number, number]>([
-  ['alphamon', [30.4, 28, 38]],
-  ['alphamonouryuken', [36, 41, 32]],
+  ['zudomon', [110, 71, 65]],
+  ['yokomon', [111, 35, 60]],
+  ['vikemon', [128, 51, 77]],
+  ['plesiomon', [65, 57, 48]],
+  ['pichimon', [85, 39, 46]],
+  ['ikkakumon', [134, 62, 77]],
+  ['hououmon', [105, 44, 65]],
+  ['gomamon', [123, 72, 77]],
+  ['garudamon', [82, 76, 52]],
+  ['dianamon', [113, 54, 61]],
+  ['bukamon', [86, 47, 49]],
+  ['birdramon', [107, 40, 75]],
+  ['alphamon', [139, 58, 77]],
+  ['alphamonouryuken', [119, 62, 77]],
   ['dodomon', [59, 44, 44]],
-  ['dorimon', [49.5, 50, 37]],
-  ['dorugamon', [39, 45, 46]],
+  ['dorimon', [77, 35, 44]],
+  ['dorugamon', [79, 55, 54]],
   ['dorugreymon', [46, 66, 76]],
-  ['dorumon', [68, 45, 65]],
+  ['dorumon', [112, 59, 68]],
   ['gracenovamon', [59, 56, 54]],
-  ['hisyaryumon', [51, 46, 63]],
-  ['lunamon', [58, 44, 37]],
-  ['ouryumon', [39, 38, 36]],
+  ['hisyaryumon', [97, 35, 54]],
+  ['lunamon', [108, 74, 58]],
+  ['ouryumon', [104, 50, 56]],
   ['apollomon', [58.17, 39, 69]],
   ['coronamon', [62, 28, 44]],
   ['firamon', [49, 29, 41]],
   ['flaremon', [63.02, 41, 76]],
-  ['ginryumon', [46.5, 44, 56]],
-  ['ryudamon', [36.5, 25, 34]],
+  ['ginryumon', [94, 61, 51]],
+  ['ryudamon', [103, 64, 64]],
   ['aeroveedramon', [34, 33, 28]],
   ['agumon', [54, 30, 36]],
   ['agumonx', [90, 37, 60]],
@@ -135,10 +147,11 @@ export function getBancoModelScale(stage: RarityId, id: string, name: string) {
   if (!measurement || stage === 'EGG') return undefined;
 
   const [bodyHeight, horizontalReach, verticalReach] = measurement;
+  const modelGrowth = key === 'sunmon' || key === 'moonmon' ? 1.35 : getModelGrowth(key);
   const stageSize = key.endsWith('x') ? STAGE_SIZE.ULTRA : STAGE_SIZE[stage];
   if (stageSize === undefined) return undefined;
   const stageGrowth = stageSize >= STAGE_SIZE.CHAMPION ? CHAMPION_AND_ABOVE_GROWTH : 1;
-  return BANCO_ADDITIONAL_GROWTH * stageGrowth * getModelGrowth(key) * Math.min(
+  return BANCO_ADDITIONAL_GROWTH * stageGrowth * modelGrowth * Math.min(
     JYARIMON_BODY_HEIGHT * stageSize / bodyHeight,
     MAX_HORIZONTAL_REACH / horizontalReach,
     MAX_VERTICAL_REACH / verticalReach,

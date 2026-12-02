@@ -345,6 +345,7 @@ export default function CharacterDetailScreen() {
               <ExpoImage
                 source={bgGif}
                 style={styles.heroStripGif}
+                pointerEvents="none"
                 contentFit="cover"
               />
             ) : (

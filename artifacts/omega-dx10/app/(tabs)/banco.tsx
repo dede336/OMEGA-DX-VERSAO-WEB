@@ -493,7 +493,7 @@ export default function BancoScreen() {
                 {/* Header: avatar + name + status */}
                 <View style={st.detailHeader}>
                   <View style={[st.detailAvatarWrap, !item.isOwned && st.avatarGray]}>
-                    <CharacterAvatar characterId={item.id} showIdleModel fitIdleModel size={Platform.OS === 'web' ? 88 : 72} ascensionStars={previewStars} />
+                    <CharacterAvatar characterId={item.id} showIdleModel fitIdleModel allowOrbit size={Platform.OS === 'web' ? 88 : 72} ascensionStars={previewStars} />
                     <AscensionStars stars={previewStars} size="small" />
                   </View>
                   <View style={{ flex: 1, gap: 6 }}>
