@@ -15,6 +15,7 @@ const STAGE_SIZE: Record<RarityId, number> = {
 // In a 160px square render, the previous Jyarimon body height is 28px.
 // Its Banco viewport was 2 × 0.65 times the avatar wrapper, before the 30% increase.
 const BANCO_SIZE_MULTIPLIER = 1.3;
+const BANCO_ADDITIONAL_GROWTH = 1.15;
 const JYARIMON_BODY_HEIGHT = 28 * 2 * 0.65 * BANCO_SIZE_MULTIPLIER;
 const MAX_HORIZONTAL_REACH = 142;
 const MAX_VERTICAL_REACH = 128;
@@ -38,7 +39,7 @@ const MODEL_MEASUREMENTS = new Map<string, readonly [number, number, number]>([
   ['chibomon', [30, 17, 20]],
   ['demiveemon', [43.5, 26, 30]],
   ['exveemon', [62, 27, 44]],
-  ['flamedramon', [40.42, 37, 34]],
+  ['flamedramon', [58, 23, 46]],
   ['gabumon', [51, 32, 38]],
   ['gallantmon', [41, 25, 35]],
   ['gallantmoncrimsonmode', [45, 32, 34]],
@@ -102,7 +103,7 @@ export function getBancoModelScale(stage: RarityId, id: string, name: string) {
   const [bodyHeight, horizontalReach, verticalReach] = measurement;
   const stageSize = key.endsWith('x') ? STAGE_SIZE.ULTRA : STAGE_SIZE[stage];
   if (stageSize === undefined) return undefined;
-  return Math.min(
+  return BANCO_ADDITIONAL_GROWTH * Math.min(
     JYARIMON_BODY_HEIGHT * stageSize / bodyHeight,
     MAX_HORIZONTAL_REACH / horizontalReach,
     MAX_VERTICAL_REACH / verticalReach,

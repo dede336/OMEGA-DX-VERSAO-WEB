@@ -139,7 +139,7 @@ function characterKey(name: string) {
 
 let viewerRegistration: Promise<unknown> | undefined;
 
-function IdleModel({ uri, name, size, fallback, framed, scale, bancoCamera = false, frontAngle, animationName = 'idle' }: {
+function IdleModel({ uri, name, size, fallback, framed, scale, bancoCamera = false, frontAngle, orientation, animationName = 'idle' }: {
   uri: string;
   name: string;
   size: number;
@@ -148,6 +148,7 @@ function IdleModel({ uri, name, size, fallback, framed, scale, bancoCamera = fal
   scale: number;
   bancoCamera?: boolean;
   frontAngle?: number;
+  orientation?: string;
   animationName?: string | false;
 }) {
   const viewer = useRef<HTMLElement>(null);
@@ -197,6 +198,7 @@ function IdleModel({ uri, name, size, fallback, framed, scale, bancoCamera = fal
     ready && createElement('model-viewer', {
       ref: viewer,
       alt: name,
+      orientation,
       ...(animationName ? { 'animation-name': animationName, autoplay: true } : {}),
       loading: 'lazy',
       reveal: 'auto',
@@ -227,6 +229,9 @@ export function IdleDigimonAvatar({ characterId, name, size, fallback, framedSca
   const uri = Asset.fromModule(model).uri;
   const framed = framedModel !== undefined;
   const isTokomon = idKey === 'tokomon' || nameKey === 'tokomon';
+  const isFlamedramon = idKey === 'flamedramon' || nameKey === 'flamedramon';
+  // The Flamedramon asset was exported lying along the depth axis.
+  const orientation = isFlamedramon ? '0deg 90deg 0deg' : undefined;
   const bancoScale = bancoStage ? getBancoModelScale(bancoStage, idKey, nameKey) : undefined;
   return (
     <IdleModel
@@ -239,6 +244,7 @@ export function IdleDigimonAvatar({ characterId, name, size, fallback, framedSca
       scale={bancoScale ?? framedScale * sizeAdjustment}
       bancoCamera={bancoScale !== undefined}
       frontAngle={isTokomon ? 0 : undefined}
+      orientation={orientation}
       animationName={isTokomon ? 'walk' : 'idle'}
     />
   );
