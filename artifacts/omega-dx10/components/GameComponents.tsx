@@ -11,12 +11,27 @@ import {
 } from '@/constants/gameData';
 import { CHARACTER_SPRITE_SHEETS, EGG_IMAGES } from '@/constants/characterImages';
 import { getCharacterImageSource, getCharacterImageScale, getCharacter } from '@/constants/digimon';
-import { IdleDigimonAvatar } from '@/components/IdleDigimonAvatar';
+import { IdleDigimonAvatar, StaticAssetModel } from '@/components/IdleDigimonAvatar';
 import { SpriteSheet } from '@/components/SpriteSheet';
 import { OwnedCharacter } from '@/context/GameContext';
 import ELEMENT_IMAGES from '@/constants/elementImages';
 import ATTRIBUTE_IMAGES from '@/constants/attributeImages';
 import { pixelStyle } from '@/constants/pixelStyle';
+
+const EGG_MODELS: Record<string, number> = {
+  DARK: require('../assets/models/eggs/egg_dark.glb'),
+  EARTH: require('../assets/models/eggs/egg_earth.glb'),
+  FIRE: require('../assets/models/eggs/egg_fire.glb'),
+  ICE: require('../assets/models/eggs/egg_ice.glb'),
+  LIGHT: require('../assets/models/eggs/egg_light.glb'),
+  LIGHTNING: require('../assets/models/eggs/egg_lightning.glb'),
+  METAL: require('../assets/models/eggs/egg_metal.glb'),
+  NULL: require('../assets/models/eggs/egg_null.glb'),
+  PLANT: require('../assets/models/eggs/egg_plant.glb'),
+  SPECIAL: require('../assets/models/eggs/egg_special.glb'),
+  WATER: require('../assets/models/eggs/egg_water.glb'),
+  WIND: require('../assets/models/eggs/egg_wind.glb'),
+};
 
 export function AnimatedEgg({ characterId, element, size }: { characterId: string; element: string; size: number }) {
   const characterName = getCharacter(characterId)?.name ?? '';
@@ -56,7 +71,12 @@ export function AnimatedEgg({ characterId, element, size }: { characterId: strin
 
   return (
     <Animated.View style={{ transform: [{ rotate }, { translateY }] }}>
-      <Image source={imgSource} style={{ width: size, height: size }} contentFit="contain" autoplay />
+      <StaticAssetModel
+        asset={EGG_MODELS[isSpecial ? 'SPECIAL' : element] ?? EGG_MODELS.NULL}
+        name={characterName || 'Digitama'}
+        size={size}
+        fallback={<Image source={imgSource} style={{ width: size, height: size }} contentFit="contain" autoplay />}
+      />
     </Animated.View>
   );
 }

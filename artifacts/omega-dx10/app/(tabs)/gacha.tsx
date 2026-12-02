@@ -2,6 +2,7 @@ import { getDisplayLocale } from '@/utils/displayLocalization';
 import { Text } from '@/components/localization/LocalizedNative';
 import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { View, StyleSheet, ScrollView, TouchableOpacity, Animated, Image, Modal, Platform, Easing, ActivityIndicator } from 'react-native';
+import { Image as ExpoImage } from 'expo-image';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Feather } from '@expo/vector-icons';
 import { useColors } from '@/hooks/useColors';
@@ -15,15 +16,20 @@ import {
   getCharacter,
   findCharacterIdByName,
 } from '@/constants/digimon';
-import { AnimatedEgg } from '@/components/GameComponents';
+import { AnimatedEgg, CharacterAvatar } from '@/components/GameComponents';
 import { pixelStyle } from '@/constants/pixelStyle';
 import EQUIP_ITEM_IMAGES from '@/constants/equipImages';
 import { useLanguage } from '@/context/LanguageContext';
 
 const GACHA_MACHINE_IMG = require('../../assets/images/gacha-machine.webp');
 const GEM_ICON_IMG      = require('../../assets/images/diamante.gif');
-const GACHA_ANIME_IMG   = require('../../assets/images/gacha-anime.webp');
-const BUBBLE_IMG        = require('../../assets/images/bubble.webp');
+const GACHA_CUBES = {
+  Rookie: require('../../assets/images/gacha-cubes/cubo-azul.webp'),
+  Especial: require('../../assets/images/gacha-cubes/cubo-roxo.webp'),
+  Champion: require('../../assets/images/gacha-cubes/cubo-dourado.webp'),
+  EGG: require('../../assets/images/gacha-cubes/cubo-branco.webp'),
+  SPECIAL_DIGITAMA: require('../../assets/images/gacha-cubes/cubo-arco-iris.webp'),
+};
 const FUSION_RAINBOW_CORE = require('../../assets/images/fusion_rainbow_core.png');
 const GACHA_GLOW_BLUE   = require('../../assets/images/brilho_azul.png');
 const GACHA_GLOW_PURPLE = require('../../assets/images/brilho_roxo.png');
@@ -134,7 +140,6 @@ function GachaBubble({ item, opacity }: { item: typeof BUBBLE_ITEMS[0]; opacity:
     return () => loop.stop();
   }, []);
 
-  const rotate = spiralAnim.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '360deg'] });
   const tX = spiralAnim.interpolate({ inputRange: [0, 0.25, 0.5, 0.75, 1], outputRange: [0, 5, 0, -5, 0] });
   const tY = spiralAnim.interpolate({ inputRange: [0, 0.25, 0.5, 0.75, 1], outputRange: [-5, 0, 5, 0, -5] });
 
@@ -146,52 +151,43 @@ function GachaBubble({ item, opacity }: { item: typeof BUBBLE_ITEMS[0]; opacity:
     : getCharacterImageSource(resolvedCharacterId);
 
   return (
-    <Animated.View style={{ opacity, transform: [{ translateX: tX }, { translateY: tY }, { rotate }] }}>
+    <Animated.View style={{ opacity, transform: [{ translateX: tX }, { translateY: tY }] }}>
       <View style={styles.bubbleContainer}>
         {img ? (
           <Image source={img} style={styles.bubblePrize} resizeMode="contain" />
         ) : (
-          <Text style={styles.bubbleEmoji}>⚔️</Text>
+          <CharacterAvatar characterId={resolvedCharacterId} showIdleModel size={30} />
         )}
-        <Image source={BUBBLE_IMG} style={styles.bubbleImg} resizeMode="contain" />
+        <ExpoImage source={GACHA_CUBES[item.raridade]} style={styles.bubbleImg} contentFit="contain" autoplay />
       </View>
     </Animated.View>
   );
 }
 
-function SpinningResultBubble({ reward }: { reward: GachaReward | null }) {
-  const spiralAnim = useRef(new Animated.Value(0)).current;
-  const useNative = Platform.OS !== 'web';
+function GachaResultCube({ reward }: { reward: GachaReward | null }) {
+  if (!reward) return null;
 
-  useEffect(() => {
-    const loop = Animated.loop(
-      Animated.timing(spiralAnim, { toValue: 1, duration: 2500, easing: Easing.linear, useNativeDriver: useNative })
-    );
-    loop.start();
-    return () => loop.stop();
-  }, []);
-
-  const rotate = spiralAnim.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '360deg'] });
-  const tX = spiralAnim.interpolate({ inputRange: [0, 0.25, 0.5, 0.75, 1], outputRange: [0, 10, 0, -10, 0] });
-  const tY = spiralAnim.interpolate({ inputRange: [0, 0.25, 0.5, 0.75, 1], outputRange: [-10, 0, 10, 0, -10] });
-
-  const isSpecialDigitama = reward?.characterId === 'specialDigitama' || reward?.characterId === 'custom_1550'
-    || reward?.nome?.replace(/^✨\s*/, '').toLowerCase() === 'digitama especial';
-  const img = reward && !isSpecialDigitama
-    ? getGachaImageSource(reward.characterId, reward.nome, reward.tipo)
-    : null;
+  const char = getCharacter(reward.characterId);
+  const special = reward.characterId === 'specialDigitama' || reward.characterId === 'custom_1550'
+    || reward.nome?.replace(/^✨\s*/, '').toLowerCase() === 'digitama especial';
+  const isItem = reward.tipo === 'ITEM' || reward.tipo === 'FRAGMENTO';
+  const isEgg = !isItem && (special || reward.raridade === 'EGG' || char?.rarity === 'EGG');
+  const cube = GACHA_CUBES[special ? 'SPECIAL_DIGITAMA' : isEgg ? 'EGG' : reward.raridade] ?? GACHA_CUBES.Rookie;
+  const img = isItem ? EQUIP_ITEM_IMAGES[reward.characterId] : null;
 
   return (
-    <Animated.View style={{ transform: [{ translateX: tX }, { translateY: tY }, { rotate }] }}>
-      <View style={styles.pullBubbleContainer}>
-        {isSpecialDigitama && reward ? (
-          <AnimatedEgg characterId={reward.characterId} element="SPECIAL" size={70} />
-        ) : img ? (
-          <Image source={img} style={styles.pullBubblePrize} resizeMode="contain" />
-        ) : null}
-        <Image source={BUBBLE_IMG} style={styles.pullBubbleImg} resizeMode="contain" />
-      </View>
-    </Animated.View>
+    <View style={styles.pullBubbleContainer}>
+      {isEgg ? (
+        <AnimatedEgg characterId={reward.characterId} element={special ? 'SPECIAL' : char?.element ?? 'NULL'} size={58} />
+      ) : img ? (
+        <Image source={img} style={styles.pullBubblePrize} resizeMode="contain" />
+      ) : isItem ? (
+        <Text style={styles.bubbleEmoji}>{TIPO_EMOJI[reward.tipo!]}</Text>
+      ) : (
+        <CharacterAvatar characterId={reward.characterId} showIdleModel size={74} />
+      )}
+      <ExpoImage source={cube} style={styles.pullBubbleImg} contentFit="contain" autoplay />
+    </View>
   );
 }
 
@@ -261,6 +257,8 @@ function RewardCard({ reward, big = false }: { reward: GachaReward; big?: boolea
           <AnimatedEgg characterId={reward.characterId} element={isSpecialDigitama ? 'SPECIAL' : (char?.element ?? 'NULL')} size={imgSize} />
         ) : img ? (
           <Image source={img} style={{ width: imgSize, height: imgSize }} resizeMode="contain" />
+        ) : reward.tipo === 'DIGIMON' ? (
+          <CharacterAvatar characterId={reward.characterId} size={imgSize} showIdleModel />
         ) : (
           <View style={[styles.rewardImgPlaceholder, { width: imgSize, height: imgSize }]}>
             <Text style={{ fontSize: big ? 38 : 28 }}>{tipoEmoji}</Text>
@@ -443,7 +441,7 @@ export default function GachaScreen() {
         Animated.timing(animeOpacity,   { toValue: 1, duration: 300, useNativeDriver: true }),
         Animated.timing(animeScale,     { toValue: 1, duration: 300, easing: Easing.out(Easing.back(1.5)), useNativeDriver: true }),
       ]),
-      Animated.delay(800),
+      Animated.delay(1500),
       Animated.parallel([
         Animated.timing(animeOpacity,   { toValue: 0, duration: 250, useNativeDriver: true }),
         Animated.timing(machineOpacity, { toValue: 1, duration: 250, useNativeDriver: true }),
@@ -594,7 +592,7 @@ export default function GachaScreen() {
               justifyContent: 'center',
             }]}
           >
-            <SpinningResultBubble reward={resultado?.[0] ?? null} />
+            {animating && <GachaResultCube reward={resultado?.[0] ?? null} />}
           </Animated.View>
         </View>
         <View style={{ flex: 1 }} />

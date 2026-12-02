@@ -1,6 +1,6 @@
 import { createElement, useEffect, useRef, useState } from 'react';
 import { Asset } from 'expo-asset';
-import type { IdleDigimonAvatarProps } from './IdleDigimonAvatar';
+import type { IdleDigimonAvatarProps, StaticAssetModelProps } from './IdleDigimonAvatar';
 
 const MODELS = new Map<string, number>([
   ['agumonx', require('../assets/models/agumon-x.glb')],
@@ -23,6 +23,8 @@ const FRAMED_MODELS = new Map<string, number>([
   ['magnamonx', require('../assets/models/magnamon-x.glb')],
   ['paildramon', require('../assets/models/paildramon.glb')],
   ['imperialdramondm', require('../assets/models/imperialdramon-dm.glb')],
+  ['imperialdramonfm', require('../assets/models/imperialdramon-fm.glb')],
+  ['imperialdramonpm', require('../assets/models/imperialdramon-pm.glb')],
   ['blackimperialdramondm', require('../assets/models/black-imperialdramon-dm.glb')],
 ]);
 
@@ -39,6 +41,8 @@ const FRAMED_CAMERA = {
 function characterKey(name: string) {
   const key = name.toLowerCase().replace(/x[\s-]*antibody/g, 'x').replace(/[^a-z0-9]/g, '');
   if (key === 'biyomon') return 'piyomon';
+  if (key === 'imperialdramonfightermode') return 'imperialdramonfm';
+  if (key === 'imperialdramonpaladinmode') return 'imperialdramonpm';
   if (key === 'fladramon') return 'flamedramon';
   if (key === 'lighdramon') return 'raidramon';
   if (key === 'blackimperialdramon') return 'blackimperialdramondm';
@@ -47,13 +51,14 @@ function characterKey(name: string) {
 
 let viewerRegistration: Promise<unknown> | undefined;
 
-function IdleModel({ uri, name, size, fallback, framed, scale }: {
+function IdleModel({ uri, name, size, fallback, framed, scale, animate = true }: {
   uri: string;
   name: string;
   size: number;
   fallback: IdleDigimonAvatarProps['fallback'];
   framed: boolean;
   scale: number;
+  animate?: boolean;
 }) {
   const viewer = useRef<HTMLElement>(null);
   const [ready, setReady] = useState(false);
@@ -94,8 +99,7 @@ function IdleModel({ uri, name, size, fallback, framed, scale }: {
     ready && createElement('model-viewer', {
       ref: viewer,
       alt: name,
-      'animation-name': 'idle',
-      autoplay: true,
+      ...(animate ? { 'animation-name': 'idle', autoplay: true } : {}),
       loading: 'lazy',
       reveal: 'auto',
       'interaction-prompt': 'none',
@@ -129,7 +133,12 @@ export function IdleDigimonAvatar({ characterId, name, size, fallback, framedSca
       size={size}
       fallback={fallback}
       framed={framed}
-      scale={framed ? framedScale : 1}
+      scale={framedScale}
     />
   );
+}
+
+export function StaticAssetModel({ asset, name, size, fallback }: StaticAssetModelProps) {
+  const uri = Asset.fromModule(asset).uri;
+  return <IdleModel key={uri} uri={uri} name={name} size={size} fallback={fallback} framed={false} scale={1} animate={false} />;
 }

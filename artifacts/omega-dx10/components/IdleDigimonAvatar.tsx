@@ -11,3 +11,14 @@ export interface IdleDigimonAvatarProps {
 export function IdleDigimonAvatar({ fallback }: IdleDigimonAvatarProps) {
   return fallback;
 }
+
+export interface StaticAssetModelProps {
+  asset: number;
+  name: string;
+  size: number;
+  fallback: ReactNode;
+}
+
+export function StaticAssetModel({ fallback }: StaticAssetModelProps) {
+  return fallback;
+}

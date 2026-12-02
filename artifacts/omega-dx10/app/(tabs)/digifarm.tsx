@@ -13,6 +13,7 @@ import { GAME_MAPS } from '@/constants/fases';
 import { getCharacter, getFarmEvolutionTarget } from '@/constants/digimon';
 import { pixelStyle } from '@/constants/pixelStyle';
 import { CharacterAvatar, AnimatedEgg } from '@/components/GameComponents';
+import { StaticAssetModel } from '@/components/IdleDigimonAvatar';
 import EvolutionAnimation from '@/components/EvolutionAnimation';
 import ENERGY_PILL_IMAGE from '@/constants/energyPillImage';
 import { useLanguage } from '@/context/LanguageContext';
@@ -20,6 +21,14 @@ import { isAsfalto, snapAsfalto, resolveAsfaltoMeta, AsfaltoMeta, ASFALTO_GRID }
 
 const FARM_BG    = require('../../assets/images/digifarm-bg3.webp');
 const FARM_FRAME = require('../../assets/images/farm_frame_transparent.webp');
+const INCUBATOR_MODELS: Record<string, number> = {
+  tamer_tai: require('../../assets/models/incubators/super_incubadora_tai.glb'),
+  tamer_matt: require('../../assets/models/incubators/super_incubadora_matt.glb'),
+  tamer_sora: require('../../assets/models/incubators/super_incubadora_sora.glb'),
+  tamer_mimi: require('../../assets/models/incubators/super_incubadora_mimi.glb'),
+  tamer_kari: require('../../assets/models/incubators/super_incubadora_kari.glb'),
+  tamer_tk: require('../../assets/models/incubators/super_incubadora_tk.glb'),
+};
 const EGG_NEST   = require('../../assets/images/ninho.png');
 
 const FOOD_ITEMS: Record<string, { name: string; emoji: string; image: any }> = {
@@ -379,7 +388,7 @@ export default function DigifarmScreen() {
   const insets = useSafeAreaInsets();
   const { width: screenW, height: screenH } = useWindowDimensions();
   const {
-    collection, tamerLevel, farmSlots, farmLastClaim, farmEntryTimes,
+    collection, tamerId, tamerLevel, farmSlots, farmLastClaim, farmEntryTimes,
     farmNurserySlots, farmEggSlots, farmNurseryEntryTimes, farmEggEntryTimes,
     farmFoods, farmLastFeed, farmBattleRequests, farmDailyRewardClaim, gemas,
     setFarmSlots, setFarmNurserySlots, setFarmEggSlots,
@@ -1522,7 +1531,14 @@ export default function DigifarmScreen() {
                       <View style={{ position:'absolute', left:2.5, top:0.5, width:16, height:20, borderRadius:9, backgroundColor:'#fff', opacity:0.92 }} />
                     )}
                   </View>
-                  <Image source={EGG_NEST} resizeMode="contain" style={{ position:'absolute', left:0, top:0, width:52, height:52, zIndex:2 }} />
+                  <View pointerEvents="none" style={{ position:'absolute', left:0, top:0, zIndex:2 }}>
+                    <StaticAssetModel
+                      asset={INCUBATOR_MODELS[tamerId ?? ''] ?? INCUBATOR_MODELS.tamer_tai}
+                      name="Incubadora"
+                      size={52}
+                      fallback={<Image source={EGG_NEST} resizeMode="contain" style={{ width:52, height:52 }} />}
+                    />
+                  </View>
 
                 </View>
               );
