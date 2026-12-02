@@ -350,7 +350,7 @@ export default function CharacterDetailScreen() {
             ) : (
               <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: elemData.color, opacity: elemPulse }]} />
             )}
-            <CharacterAvatar characterId={char.id} size={90} ascensionStars={owned.ascensionStars} />
+            <CharacterAvatar characterId={char.id} size={90} showIdleModel ascensionStars={owned.ascensionStars} />
           </View>
           <View style={styles.heroInfo}>
             <Text localize={false} style={[styles.heroName, { color: colors.foreground }]}>{char.name}</Text>

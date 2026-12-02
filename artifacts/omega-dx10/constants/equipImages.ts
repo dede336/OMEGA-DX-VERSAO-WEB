@@ -10,7 +10,7 @@ const EQUIP_ITEM_IMAGES: Record<string, any> = {
   brasao_pureza:    require('../assets/images/brasao-pureza.gif'),
   brasao_amor:      require('../assets/images/brasao-amor.gif'),
   brasao_luz:           require('../assets/images/brasao-luz.gif'),
-  digivice_d2:             require('../assets/images/digivice_d2.webp'),
+  digivice_d2:             require('../assets/images/d2_tai_cinza.gif'),
   digivice_d3:             require('../assets/images/digivice_d3.png'),
   digivice_d_ark:          require('../assets/images/digivice_d_ark.png'),
   digivice_xros_loader:    require('../assets/images/digivice_xros_loader.png'),
@@ -108,9 +108,9 @@ const EQUIP_ITEM_IMAGES: Record<string, any> = {
 
 const DIGIVICE_IMAGES: Record<string, Record<string, any>> = {
   digivice_d2: {
-    tamer_tai: require('../assets/images/d_2_orange.png'), tamer_matt: require('../assets/images/d_2_blue.png'),
-    tamer_tk: require('../assets/images/d_2_yelow.png'), tamer_kari: require('../assets/images/d_2_pink.png'),
-    tamer_sora: require('../assets/images/d_2_red.png'), tamer_mimi: require('../assets/images/d_2_green.png'),
+    tamer_tai: require('../assets/images/d2_tai_cinza.gif'), tamer_matt: require('../assets/images/d2_matt_cinza.gif'),
+    tamer_tk: require('../assets/images/d2_tk_cinza.gif'), tamer_kari: require('../assets/images/d2_kari_cinza.gif'),
+    tamer_sora: require('../assets/images/d2_sora_cinza.gif'), tamer_mimi: require('../assets/images/d2_mimi_cinza.gif'),
   },
   digivice_d3: {
     tamer_tai: require('../assets/images/d_3_orange.png'), tamer_matt: require('../assets/images/d_3_blue.png'),

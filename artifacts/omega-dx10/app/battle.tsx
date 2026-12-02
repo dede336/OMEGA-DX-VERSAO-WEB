@@ -13,8 +13,7 @@ import { useAuth } from '@/context/AuthContext';
 import { useLanguage } from '@/context/LanguageContext';
 import { CHARACTERS, ATTRIBUTES, EQUIPMENT_ITEMS, EQUIP_SLOTS_ORDER, getScaledStats, ElementId } from '@/constants/gameData';
 import { GAME_MAPS } from '@/constants/fases';
-import { getCharacterImageSource as _getCharImg, getCharacter, findCharacterIdByName, hasDivineGiftPassive } from '@/constants/digimon';
-const CHARACTER_IMAGES = new Proxy({} as Record<string, any>, { get: (_t, p) => _getCharImg(String(p)) });
+import { getCharacter, findCharacterIdByName, hasDivineGiftPassive } from '@/constants/digimon';
 import ELEMENT_IMAGES from '@/constants/elementImages';
 import EQUIP_ITEM_IMAGES from '@/constants/equipImages';
 import { applyAscensionBonus, getStarryNightAvailability } from '@/utils/ascension';
@@ -1613,7 +1612,7 @@ export default function BattleScreen() {
                 </View>
                 {owned && char ? (
                   <>
-                    <CharacterAvatar characterId={char.id} size={54} />
+                    <CharacterAvatar showIdleModel characterId={char.id} size={54} />
                     <Text localize={false} style={[styles.slotName, { color: colors.foreground }]} numberOfLines={1}>{char.name}</Text>
                     <Text style={[styles.slotLevel, { color: colors.primary }]}>Lv {owned.level}{ownedId?.startsWith('friend:') ? ` · @${ownedId.slice(7)}` : ''}</Text>
                     <TouchableOpacity
@@ -1682,7 +1681,7 @@ export default function BattleScreen() {
                       ]}
                     >
                       <View style={[styles.slotPickerAvatar, { borderColor: isSelected ? colors.primary : colors.border }]}>
-                        <CharacterAvatar characterId={c.id} size={44} />
+                        <CharacterAvatar showIdleModel characterId={c.id} size={44} />
                       </View>
                       <View style={{ flex: 1 }}>
                         <Text localize={false} style={[styles.slotPickerName, { color: colors.foreground }]}>{c.name}</Text>
@@ -1811,15 +1810,7 @@ export default function BattleScreen() {
                       <TargetReticle size={enemies.length === 1 ? 59 : 41} />
                     )}
                     <Animated.View style={{ transform: [{ translateX: getEnemyShake(i) }] }}>
-                      {CHARACTER_IMAGES[charId] ? (
-                        <Image
-                          source={CHARACTER_IMAGES[charId]}
-                          style={[styles.arenaEnemySprite, enemies.length === 1 && styles.arenaSingleSprite]}
-                          resizeMode="contain"
-                        />
-                      ) : (
-                        <CharacterAvatar characterId={charId} size={enemies.length === 1 ? 90 : 64} plain={hasBg} borderColor={hasBg ? 'transparent' : undefined} bgColor={hasBg ? 'transparent' : undefined} />
-                      )}
+                      <CharacterAvatar showIdleModel characterId={charId} size={enemies.length === 1 ? 90 : 64} plain={hasBg} borderColor={hasBg ? 'transparent' : undefined} bgColor={hasBg ? 'transparent' : undefined} />
                       {hitFlash?.idx === i && (
                         <ElementAttackEffect
                           key={hitFlash.key}
@@ -1895,7 +1886,7 @@ export default function BattleScreen() {
                     }}
                   />
                 )}
-                <CharacterAvatar characterId={pOwned?.characterId ?? ''} size={64} ascensionStars={pOwned?.ascensionStars} />
+                <CharacterAvatar showIdleModel characterId={pOwned?.characterId ?? ''} size={64} ascensionStars={pOwned?.ascensionStars} />
                 {playerHitFlash && (
                   <ElementAttackEffect key={playerHitFlash.key} element={playerHitFlash.element} />
                 )}
@@ -1943,7 +1934,7 @@ export default function BattleScreen() {
                           }}
                         />
                       )}
-                      <CharacterAvatar characterId={tfOwned?.characterId ?? ''} size={28} ascensionStars={tfOwned?.ascensionStars} />
+                      <CharacterAvatar showIdleModel characterId={tfOwned?.characterId ?? ''} size={28} ascensionStars={tfOwned?.ascensionStars} />
                     </View>
                     <View style={{ flex: 1, gap: 2 }}>
                       <Text style={[styles.teamChipName, { color: isActive ? colors.primary : colors.mutedForeground }]} numberOfLines={1}>

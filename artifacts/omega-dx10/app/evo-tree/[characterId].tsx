@@ -214,7 +214,7 @@ function DigiCard({
       </View>
       <View style={[cardStyles.avatarWrap, { width: size, height: size }]}>
         {isCurrent && <LensFlareAura size={size} tintColor={tamerAccent} />}
-        <CharacterAvatar characterId={charId} size={size} />
+        <CharacterAvatar showIdleModel characterId={charId} size={size} />
       </View>
       <Text style={[cardStyles.name, { color: isCurrent ? stageColor : colors.foreground }]} numberOfLines={2}>
         {name}
@@ -397,7 +397,7 @@ function EvoConditionsModal({
           <View style={[modalStyles.stagePill, { backgroundColor: `${stageColor}22`, borderColor: stageColor }]}>
             <Text style={[modalStyles.stagePillText, { color: stageColor }]}>{RARITY_LABELS[rarity] ?? rarity}</Text>
           </View>
-          <CharacterAvatar characterId={selected.charId} size={80} />
+          <CharacterAvatar showIdleModel characterId={selected.charId} size={80} />
           <Text style={[modalStyles.charName, { color: colors.foreground }]}>{name}</Text>
         </View>
 
@@ -532,7 +532,7 @@ function FullTreeNodeCard({
     >
       <View style={[ftCardStyles.avatarWrap, { width: FULL_TREE_SIZE, height: FULL_TREE_SIZE }]}>
         {isCurrent && <LensFlareAura size={FULL_TREE_SIZE} tintColor={tamerAccent ?? stageColor} />}
-        <CharacterAvatar characterId={charId} size={FULL_TREE_SIZE} />
+        <CharacterAvatar showIdleModel characterId={charId} size={FULL_TREE_SIZE} />
       </View>
     </TouchableOpacity>
   );

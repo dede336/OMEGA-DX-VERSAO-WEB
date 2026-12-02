@@ -60,7 +60,7 @@ const hpStyles = StyleSheet.create({
 function MiniMember({ member, isActive }: { member: ActiveBattleMember; isActive: boolean }) {
   return (
     <View style={[ms.wrap, isActive && ms.activeWrap]}>
-      <CharacterAvatar characterId={member.characterId} size={isActive ? 56 : 36} />
+      <CharacterAvatar showIdleModel characterId={member.characterId} size={isActive ? 56 : 36} />
       {isActive && (
         <View style={ms.hpWrap}>
           <HpBar hp={member.hp} maxHp={member.maxHp} />
@@ -316,7 +316,7 @@ export default function FriendBattleScreen() {
           {oppActive && (
             <>
               <View style={styles.activeRow}>
-                <CharacterAvatar characterId={oppActive.characterId} size={64} />
+                <CharacterAvatar showIdleModel characterId={oppActive.characterId} size={64} />
                 <View style={{ flex: 1, gap: 4 }}>
                   <Text style={styles.digiName}>{oppActive.name} <Text style={styles.digiLv}>Lv {oppActive.level}</Text></Text>
                   <HpBar hp={oppActive.hp} maxHp={oppActive.maxHp} />
@@ -347,7 +347,7 @@ export default function FriendBattleScreen() {
           {myActive && (
             <>
               <View style={styles.activeRow}>
-                <CharacterAvatar characterId={myActive.characterId} size={64} />
+                <CharacterAvatar showIdleModel characterId={myActive.characterId} size={64} />
                 <View style={{ flex: 1, gap: 4 }}>
                   <Text style={styles.digiName}>{myActive.name} <Text style={styles.digiLv}>Lv {myActive.level}</Text></Text>
                   <HpBar hp={myActive.hp} maxHp={myActive.maxHp} />

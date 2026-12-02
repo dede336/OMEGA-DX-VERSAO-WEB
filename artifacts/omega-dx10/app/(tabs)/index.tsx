@@ -1,6 +1,6 @@
 import { Text } from '@/components/localization/LocalizedNative';
-import React, { useState } from 'react';
-import { View, StyleSheet, ScrollView, TouchableOpacity, Platform, Image, Modal, FlatList } from 'react-native';
+import React, { useMemo, useState } from 'react';
+import { View, StyleSheet, ScrollView, TouchableOpacity, Platform, Image, Modal, FlatList, TextInput } from 'react-native';
 import { Image as ExpoImage } from 'expo-image';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Feather } from '@expo/vector-icons';
@@ -78,6 +78,16 @@ export default function HomeScreen({ publicProfile }: { publicProfile?: PublicHo
   const { selectedCharacter, collection, clearedStages, playerName, totalPlayerLevel, bits, gemas, tamerId, setSelectedCharacter, setTamerId, equippedItems, pvpCrest, pvpDigivice } = publicProfile ? { ...game, ...publicProfile } : game;
 
   const [swapModalVisible, setSwapModalVisible] = useState(false);
+  const [swapSearch, setSwapSearch] = useState('');
+  const swapCollection = useMemo(() => {
+    const normalize = (value: string) => value.normalize('NFD').replace(/[^a-z0-9]/gi, '').toLowerCase();
+    const query = normalize(swapSearch);
+    if (!query) return collection;
+    return collection.filter(({ characterId }) => {
+      const name = (getCharacter(characterId) ?? CHARACTERS[characterId])?.name;
+      return name ? normalize(name).includes(query) : false;
+    });
+  }, [collection, swapSearch]);
   const [tamerPickerVisible, setTamerPickerVisible] = useState(false);
   const isAdmin = !publicProfile && (user?.isAdmin ?? false);
 
@@ -235,7 +245,7 @@ export default function HomeScreen({ publicProfile }: { publicProfile?: PublicHo
           <TouchableOpacity
             activeOpacity={0.85}
             disabled={!!publicProfile}
-            onPress={() => setSwapModalVisible(true)}
+            onPress={() => { setSwapSearch(''); setSwapModalVisible(true); }}
             style={styles.activeCard}
           >
             {/* top colored strip */}
@@ -328,8 +338,27 @@ export default function HomeScreen({ publicProfile }: { publicProfile?: PublicHo
               </TouchableOpacity>
             </View>
 
+            <View style={[styles.swapSearch, { borderColor: colors.border }]}>
+              <Feather name="search" size={16} color={colors.mutedForeground} />
+              <TextInput
+                accessibilityLabel={t('banco.search')}
+                placeholder={t('banco.search')}
+                placeholderTextColor={colors.mutedForeground}
+                value={swapSearch}
+                onChangeText={setSwapSearch}
+                returnKeyType="search"
+                autoCorrect={false}
+                style={[styles.swapSearchInput, { color: colors.foreground }]}
+              />
+              {swapSearch.length > 0 && (
+                <TouchableOpacity onPress={() => setSwapSearch('')}>
+                  <Feather name="x" size={18} color={colors.mutedForeground} />
+                </TouchableOpacity>
+              )}
+            </View>
             <FlatList
-              data={collection}
+              data={swapCollection}
+              keyboardShouldPersistTaps="handled"
               keyExtractor={(item) => item.ownedId}
               contentContainerStyle={{ paddingBottom: insets.bottom + 16 }}
               renderItem={({ item }) => {
@@ -348,7 +377,7 @@ export default function HomeScreen({ publicProfile }: { publicProfile?: PublicHo
                     ]}
                   >
                     <View style={[styles.swapAvatarWrap, { borderColor: isActive ? colors.primary : attr.color + '66' }]}>
-                      <CharacterAvatar characterId={c.id} size={44} />
+                      <CharacterAvatar characterId={c.id} size={44} showIdleModel />
                     </View>
                     <View style={{ flex: 1 }}>
                       <Text localize={false} style={[styles.swapName, { color: colors.foreground }]} numberOfLines={1}>{c.name}</Text>
@@ -507,6 +536,8 @@ const styles = StyleSheet.create({
   // Swap modal
   modalOverlay: { flex: 1, justifyContent: 'flex-end', backgroundColor: '#00000088' },
   modalSheet: { borderTopLeftRadius: 22, borderTopRightRadius: 22, borderWidth: 1, maxHeight: '80%' },
+  swapSearch: { flexDirection: 'row', alignItems: 'center', gap: 8, marginHorizontal: 18, marginVertical: 10, paddingHorizontal: 10, borderWidth: 1, borderRadius: 6 },
+  swapSearchInput: { flex: 1, minHeight: 40, fontSize: 14 },
   modalHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: 18, borderBottomWidth: 1 },
   modalTitle: { fontSize: 13, fontWeight: '800' as const, letterSpacing: 0.5 },
   swapRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 10, borderBottomWidth: StyleSheet.hairlineWidth },

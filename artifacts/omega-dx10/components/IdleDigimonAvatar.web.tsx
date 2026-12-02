@@ -10,6 +10,18 @@ const MODELS = new Map<string, number>([
 
 const FRAMED_MODELS = new Map<string, number>([
   ['raidramon', require('../assets/models/raidramon.glb')],
+  ['veemon', require('../assets/models/veemon.glb')],
+  ['flamedramon', require('../assets/models/flamedramon.glb')],
+  ['exveemon', require('../assets/models/exveemon.glb')],
+  ['veedramon', require('../assets/models/veedramon.glb')],
+  ['aeroveedramon', require('../assets/models/aeroveedramon.glb')],
+  ['ulforceveedramon', require('../assets/models/ulforceveedramon.glb')],
+  ['chibomon', require('../assets/models/chibomon.glb')],
+  ['demiveemon', require('../assets/models/demiveemon.glb')],
+  ['ulforceveedramonx', require('../assets/models/ulforceveedramon-x.glb')],
+  ['magnamon', require('../assets/models/magnamon.glb')],
+  ['magnamonx', require('../assets/models/magnamon-x.glb')],
+  ['paildramon', require('../assets/models/paildramon.glb')],
   ['imperialdramondm', require('../assets/models/imperialdramon-dm.glb')],
   ['blackimperialdramondm', require('../assets/models/black-imperialdramon-dm.glb')],
 ]);
@@ -27,6 +39,7 @@ const FRAMED_CAMERA = {
 function characterKey(name: string) {
   const key = name.toLowerCase().replace(/x[\s-]*antibody/g, 'x').replace(/[^a-z0-9]/g, '');
   if (key === 'biyomon') return 'piyomon';
+  if (key === 'fladramon') return 'flamedramon';
   if (key === 'lighdramon') return 'raidramon';
   if (key === 'blackimperialdramon') return 'blackimperialdramondm';
   return key.replace(/^((?:black)?imperialdramon)dragonmode$/, '$1dm');
