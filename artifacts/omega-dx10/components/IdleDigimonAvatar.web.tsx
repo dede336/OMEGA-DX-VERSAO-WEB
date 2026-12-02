@@ -8,14 +8,33 @@ const MODELS = new Map<string, number>([
   ['piyomon', require('../assets/models/piyomon.glb')],
 ]);
 
+const FRAMED_MODELS = new Map<string, number>([
+  ['raidramon', require('../assets/models/raidramon.glb')],
+  ['imperialdramondm', require('../assets/models/imperialdramon-dm.glb')],
+  ['blackimperialdramondm', require('../assets/models/black-imperialdramon-dm.glb')],
+]);
+
+const FRAMED_CAMERA = {
+  'camera-target': '0m 0m 0m',
+  'camera-orbit': '25deg 75deg 3.8m',
+  'min-camera-orbit': 'auto auto 3.8m',
+  'max-camera-orbit': 'auto auto 3.8m',
+  'field-of-view': '36deg',
+  'min-field-of-view': '36deg',
+  'max-field-of-view': '36deg',
+};
+
 function characterKey(name: string) {
   const key = name.toLowerCase().replace(/x[\s-]*antibody/g, 'x').replace(/[^a-z0-9]/g, '');
-  return key === 'biyomon' ? 'piyomon' : key;
+  if (key === 'biyomon') return 'piyomon';
+  if (key === 'lighdramon') return 'raidramon';
+  if (key === 'blackimperialdramon') return 'blackimperialdramondm';
+  return key.replace(/^((?:black)?imperialdramon)dragonmode$/, '$1dm');
 }
 
 let viewerRegistration: Promise<unknown> | undefined;
 
-function IdleModel({ uri, name, size, fallback }: { uri: string; name: string; size: number; fallback: IdleDigimonAvatarProps['fallback'] }) {
+function IdleModel({ uri, name, size, fallback, framed }: { framed: boolean; uri: string; name: string; size: number; fallback: IdleDigimonAvatarProps['fallback'] }) {
   const viewer = useRef<HTMLElement>(null);
   const [ready, setReady] = useState(false);
   const [loaded, setLoaded] = useState(false);
@@ -57,15 +76,18 @@ function IdleModel({ uri, name, size, fallback }: { uri: string; name: string; s
       loading: 'lazy',
       reveal: 'auto',
       'interaction-prompt': 'none',
-      'camera-orbit': '25deg 75deg auto',
+      ...(framed ? FRAMED_CAMERA : { 'camera-orbit': '25deg 75deg auto' }),
       style: { width: size, height: size, opacity: loaded ? 1 : 0, background: 'transparent' },
     }),
   );
 }
 
 export function IdleDigimonAvatar({ characterId, name, size, fallback }: IdleDigimonAvatarProps) {
-  const model = MODELS.get(characterKey(characterId)) ?? MODELS.get(characterKey(name ?? ''));
+  const idKey = characterKey(characterId);
+  const nameKey = characterKey(name ?? '');
+  const framedModel = FRAMED_MODELS.get(idKey) ?? FRAMED_MODELS.get(nameKey);
+  const model = framedModel ?? MODELS.get(idKey) ?? MODELS.get(nameKey);
   if (!model) return fallback;
   const uri = Asset.fromModule(model).uri;
-  return <IdleModel key={uri} uri={uri} name={name ?? characterId} size={size} fallback={fallback} />;
+  return <IdleModel key={uri} uri={uri} name={name ?? characterId} size={size} fallback={fallback} framed={framedModel !== undefined} />;
 }
