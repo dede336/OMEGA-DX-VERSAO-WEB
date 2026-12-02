@@ -13,10 +13,11 @@ const STAGE_SIZE: Record<RarityId, number> = {
 };
 
 // In a 160px square render, the previous Jyarimon body height is 28px.
-// Its Banco viewport was 2 × 0.65 times the avatar wrapper.
-const JYARIMON_BODY_HEIGHT = 28 * 2 * 0.65;
-const MAX_HORIZONTAL_REACH = 136;
-const MAX_VERTICAL_REACH = 118;
+// Its Banco viewport was 2 × 0.65 times the avatar wrapper, before the 30% increase.
+const BANCO_SIZE_MULTIPLIER = 1.3;
+const JYARIMON_BODY_HEIGHT = 28 * 2 * 0.65 * BANCO_SIZE_MULTIPLIER;
+const MAX_HORIZONTAL_REACH = 142;
+const MAX_VERTICAL_REACH = 128;
 
 export const BANCO_FIELD_OF_VIEW = '54deg';
 export const BANCO_AUTO_ORBIT = '25deg 75deg 125%';
