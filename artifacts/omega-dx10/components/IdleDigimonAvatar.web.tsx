@@ -195,7 +195,7 @@ export function IdleDigimonAvatar({ characterId, name, size, fallback, framedSca
       fallback={fallback}
       framed={framed}
       scale={framedScale}
-      frontAngle={idKey === 'tokomon' || nameKey === 'tokomon' ? 155 : undefined}
+      frontAngle={idKey === 'tokomon' || nameKey === 'tokomon' ? 180 : undefined}
     />
   );
 }
