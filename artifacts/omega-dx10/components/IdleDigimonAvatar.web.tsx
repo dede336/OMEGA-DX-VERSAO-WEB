@@ -138,7 +138,7 @@ function characterKey(name: string) {
 
 let viewerRegistration: Promise<unknown> | undefined;
 
-function IdleModel({ uri, name, size, fallback, framed, scale, frontAngle, animate = true }: {
+function IdleModel({ uri, name, size, fallback, framed, scale, frontAngle, animationName = 'idle' }: {
   uri: string;
   name: string;
   size: number;
@@ -146,7 +146,7 @@ function IdleModel({ uri, name, size, fallback, framed, scale, frontAngle, anima
   framed: boolean;
   scale: number;
   frontAngle?: number;
-  animate?: boolean;
+  animationName?: string | false;
 }) {
   const viewer = useRef<HTMLElement>(null);
   const [ready, setReady] = useState(false);
@@ -187,7 +187,7 @@ function IdleModel({ uri, name, size, fallback, framed, scale, frontAngle, anima
     ready && createElement('model-viewer', {
       ref: viewer,
       alt: name,
-      ...(animate ? { 'animation-name': 'idle', autoplay: true } : {}),
+      ...(animationName ? { 'animation-name': animationName, autoplay: true } : {}),
       loading: 'lazy',
       reveal: 'auto',
       'interaction-prompt': 'none',
@@ -215,6 +215,7 @@ export function IdleDigimonAvatar({ characterId, name, size, fallback, framedSca
   const sizeAdjustment = MODEL_SCALE_ADJUSTMENTS.get(idKey) ?? MODEL_SCALE_ADJUSTMENTS.get(nameKey) ?? 1;
   const uri = Asset.fromModule(model).uri;
   const framed = framedModel !== undefined;
+  const isTokomon = idKey === 'tokomon' || nameKey === 'tokomon';
   return (
     <IdleModel
       key={uri}
@@ -224,12 +225,13 @@ export function IdleDigimonAvatar({ characterId, name, size, fallback, framedSca
       fallback={fallback}
       framed={framed}
       scale={framedScale * sizeAdjustment}
-      frontAngle={idKey === 'tokomon' || nameKey === 'tokomon' ? 0 : undefined}
+      frontAngle={isTokomon ? 0 : undefined}
+      animationName={isTokomon ? 'walk' : 'idle'}
     />
   );
 }
 
 export function StaticAssetModel({ asset, name, size, fallback }: StaticAssetModelProps) {
   const uri = Asset.fromModule(asset).uri;
-  return <IdleModel key={uri} uri={uri} name={name} size={size} fallback={fallback} framed={false} scale={1} animate={false} />;
+  return <IdleModel key={uri} uri={uri} name={name} size={size} fallback={fallback} framed={false} scale={1} animationName={false} />;
 }
