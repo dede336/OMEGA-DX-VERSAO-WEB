@@ -28,6 +28,17 @@ export const BANCO_AUTO_ORBIT_LIMIT = 'auto auto 130%';
 // Median body height and maximum horizontal/vertical reach from the frame
 // center, measured with the Banco camera across 12 animation samples.
 const MODEL_MEASUREMENTS = new Map<string, readonly [number, number, number]>([
+  ['alphamon', [30.4, 28, 38]],
+  ['alphamonouryuken', [36, 41, 32]],
+  ['dodomon', [59, 44, 44]],
+  ['dorimon', [49.5, 50, 37]],
+  ['dorugamon', [39, 45, 46]],
+  ['dorugreymon', [46, 66, 76]],
+  ['dorumon', [68, 45, 65]],
+  ['gracenovamon', [59, 56, 54]],
+  ['hisyaryumon', [51, 46, 63]],
+  ['lunamon', [58, 44, 37]],
+  ['ouryumon', [39, 38, 36]],
   ['apollomon', [58.17, 39, 69]],
   ['coronamon', [62, 28, 44]],
   ['firamon', [49, 29, 41]],

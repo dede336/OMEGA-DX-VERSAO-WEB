@@ -37,6 +37,9 @@ const MODEL_ALIASES = new Map([
   ['piccolomon', 'piximon'],
   ['fladramon', 'flamedramon'],
   ['lighdramon', 'raidramon'],
+  ['hisyarumon', 'hisyaryumon'],
+  ['owryumon', 'ouryumon'],
+  ['oryumon', 'ouryumon'],
 ]);
 
 function normalizeModelKey(value: string) {
@@ -70,6 +73,7 @@ const CORRECTED_MODEL_STAGES = new Map<string, RarityId>([
   ['raidramon', 'CHAMPION'],
   ['togemon', 'CHAMPION'],
   ['aeroveedramon', 'ULTIMATE'],
+  ['dorugreymon', 'ULTIMATE'],
   ['lillymon', 'ULTIMATE'],
   ['metalgreymon', 'ULTIMATE'],
   ['paildramon', 'ULTIMATE'],

@@ -14,6 +14,17 @@ const MODELS = new Map<string, number>([
 
 // These models need extra camera distance to fit their entire idle cycle.
 const WIDE_ORBIT_MODELS = new Map<string, number>([
+  ['alphamon', require('../assets/models/alphamon.glb')],
+  ['alphamonouryuken', require('../assets/models/alphamonouryuken.glb')],
+  ['dodomon', require('../assets/models/dodomon.glb')],
+  ['dorimon', require('../assets/models/dorimon.glb')],
+  ['dorugamon', require('../assets/models/dorugamon.glb')],
+  ['dorugreymon', require('../assets/models/dorugreymon.glb')],
+  ['dorumon', require('../assets/models/dorumon.glb')],
+  ['gracenovamon', require('../assets/models/gracenovamon.glb')],
+  ['hisyaryumon', require('../assets/models/hisyaryumon.glb')],
+  ['lunamon', require('../assets/models/lunamon.glb')],
+  ['ouryumon', require('../assets/models/ouryumon.glb')],
   ['apollomon', require('../assets/models/apollomon.glb')],
   ['coronamon', require('../assets/models/coronamon.glb')],
   ['firamon', require('../assets/models/firamon.glb')],
