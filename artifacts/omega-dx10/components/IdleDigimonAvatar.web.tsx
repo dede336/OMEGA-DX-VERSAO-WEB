@@ -9,6 +9,44 @@ const MODELS = new Map<string, number>([
 ]);
 
 const FRAMED_MODELS = new Map<string, number>([
+  ['agumon', require('../assets/models/agumon.glb')],
+  ['angemon', require('../assets/models/angemon.glb')],
+  ['angewomon', require('../assets/models/angewomon.glb')],
+  ['botamon', require('../assets/models/botamon.glb')],
+  ['gabumon', require('../assets/models/gabumon.glb')],
+  ['garurumon', require('../assets/models/garurumon.glb')],
+  ['goldramon', require('../assets/models/goldramon.glb')],
+  ['greymon', require('../assets/models/greymon.glb')],
+  ['lillymon', require('../assets/models/lillymon.glb')],
+  ['magnaangemon', require('../assets/models/magnaangemon.glb')],
+  ['magnadramon', require('../assets/models/magnadramon.glb')],
+  ['metalgarurumon', require('../assets/models/metalgarurumon.glb')],
+  ['metalgreymon', require('../assets/models/metalgreymon.glb')],
+  ['nyaromon', require('../assets/models/nyaromon.glb')],
+  ['omegamon', require('../assets/models/omegamon.glb')],
+  ['ophanimon', require('../assets/models/ophanimon.glb')],
+  ['ophanimonfalldownmode', require('../assets/models/ophanimonfalldownmode.glb')],
+  ['palmon', require('../assets/models/palmon.glb')],
+  ['patamon', require('../assets/models/patamon.glb')],
+  ['piximon', require('../assets/models/piximon.glb')],
+  ['poyomon', require('../assets/models/poyomon.glb')],
+  ['punimon', require('../assets/models/punimon.glb')],
+  ['rosemon', require('../assets/models/rosemon.glb')],
+  ['salamon', require('../assets/models/salamon.glb')],
+  ['seraphimon', require('../assets/models/seraphimon.glb')],
+  ['tailmon', require('../assets/models/tailmon.glb')],
+  ['tanemon', require('../assets/models/tanemon.glb')],
+  ['togemon', require('../assets/models/togemon.glb')],
+  ['tokomon', require('../assets/models/tokomon.glb')],
+  ['tsunomon', require('../assets/models/tsunomon.glb')],
+  ['wargreymon', require('../assets/models/wargreymon.glb')],
+  ['weregarurumon', require('../assets/models/weregarurumon.glb')],
+  ['blacktailmon', require('../assets/models/blacktailmon.glb')],
+  ['koromon', require('../assets/models/koromon.glb')],
+  ['rosemonburstmode', require('../assets/models/rosemonburstmode.glb')],
+  ['slashangemon', require('../assets/models/slashangemon.glb')],
+  ['yukimibotamon', require('../assets/models/yukimibotamon.glb')],
+  ['yuramon', require('../assets/models/yuramon.glb')],
   ['raidramon', require('../assets/models/raidramon.glb')],
   ['veemon', require('../assets/models/veemon.glb')],
   ['flamedramon', require('../assets/models/flamedramon.glb')],
@@ -40,6 +78,16 @@ const FRAMED_CAMERA = {
 
 function characterKey(name: string) {
   const key = name.toLowerCase().replace(/x[\s-]*antibody/g, 'x').replace(/[^a-z0-9]/g, '');
+  if (key === 'blackgatomon') return 'blacktailmon';
+  if (key === 'rosemonbm') return 'rosemonburstmode';
+  if (key === 'ophanimonfdm') return 'ophanimonfalldownmode';
+  if (key === 'yukibotamon') return 'yukimibotamon';
+  if (key === 'gatomon') return 'tailmon';
+  if (key === 'omnimon') return 'omegamon';
+  if (key === 'holyangemon') return 'magnaangemon';
+  if (key === 'goddramon') return 'goldramon';
+  if (key === 'holydramon') return 'magnadramon';
+  if (key === 'plotmon') return 'salamon';
   if (key === 'biyomon') return 'piyomon';
   if (key === 'imperialdramonfightermode') return 'imperialdramonfm';
   if (key === 'imperialdramonpaladinmode') return 'imperialdramonpm';
