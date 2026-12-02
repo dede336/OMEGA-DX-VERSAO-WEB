@@ -16,9 +16,9 @@ const FRAMED_MODELS = new Map<string, number>([
 
 const FRAMED_CAMERA = {
   'camera-target': '0m 0m 0m',
-  'camera-orbit': '25deg 75deg 3.8m',
-  'min-camera-orbit': 'auto auto 3.8m',
-  'max-camera-orbit': 'auto auto 3.8m',
+  'camera-orbit': '25deg 75deg 2.60m',
+  'min-camera-orbit': 'auto auto 2.60m',
+  'max-camera-orbit': 'auto auto 2.60m',
   'field-of-view': '36deg',
   'min-field-of-view': '36deg',
   'max-field-of-view': '36deg',
