@@ -205,10 +205,6 @@ export default function AscensionAnimation({
     visible,
   ]);
 
-  if (!image) {
-    return null;
-  }
-
   return (
     <Modal
       visible={visible}
@@ -247,7 +243,8 @@ export default function AscensionAnimation({
             ]}
           >
 
-            <ExpoImage
+            {image && (
+              <ExpoImage
               source={image}
               style={[
                 styles.sprite,
@@ -255,6 +252,7 @@ export default function AscensionAnimation({
               ]}
               contentFit="contain"
             />
+            )}
 
           </Animated.View>
 
@@ -274,7 +272,8 @@ export default function AscensionAnimation({
             ]}
           >
 
-            <ExpoImage
+            {image && (
+              <ExpoImage
               source={image}
               style={[
                 styles.sprite,
@@ -282,6 +281,7 @@ export default function AscensionAnimation({
               ]}
               contentFit="contain"
             />
+            )}
 
           </Animated.View>
 
@@ -310,11 +310,13 @@ export default function AscensionAnimation({
             ]}
           >
 
-            <Image
+            {image && (
+              <Image
               source={image}
               style={styles.resultSprite}
               resizeMode="contain"
             />
+            )}
 
             <AscensionStars
               stars={stars}

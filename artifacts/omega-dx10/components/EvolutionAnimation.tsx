@@ -50,9 +50,6 @@ export default function EvolutionAnimation({
     fromCharacter?.rarity === 'EGG' ||
     fromCharacterId === 'specialDigitama';
 
-  // Eggs are rendered elsewhere through EGG_IMAGES, not through the normal
-  // character artwork map. Without this fallback the component returned null
-  // before opening the Modal, which is why hatch evolution was invisible.
   const fromImage = fromIsEgg
     ? (
         fromCharacterId === 'specialDigitama'
@@ -182,14 +179,6 @@ export default function EvolutionAnimation({
   ]);
 
   /*
-   * Se a imagem do Digimon original ou
-   * evoluído não existir, não abre a animação.
-   */
-  if (!fromImage || !toImage) {
-    return null;
-  }
-
-  /*
    * A GIF aparece somente durante
    * a sequência de Digievolução.
    */
@@ -219,11 +208,13 @@ export default function EvolutionAnimation({
             },
           ]}
         >
-          <ExpoImage
+          {fromImage && (
+            <ExpoImage
             source={fromImage}
             style={styles.digimon}
             contentFit="contain"
           />
+          )}
         </Animated.View>
 
 
@@ -243,11 +234,13 @@ export default function EvolutionAnimation({
             },
           ]}
         >
-          <ExpoImage
+          {toImage && (
+            <ExpoImage
             source={toImage}
             style={styles.digimon}
             contentFit="contain"
           />
+          )}
         </Animated.View>
 
 

@@ -7,7 +7,7 @@ import { CHARACTERS } from '@/constants/gameData';
 import { getCatalogCharacters, CatalogDigimonRaw } from '@/constants/digimon';
 import {
   AttrKey, RarityKey, ElemKey, ATTRS, RARITIES, ELEMENTS, ELEM_ATTACK, PRE_ROOKIE_RARITIES,
-  PickerRow, ToggleRow, FieldInput, ImagePickerBlock, ImageData,
+  PickerRow, ToggleRow, FieldInput,
   DigimonPickerModal, DigiPickerField, ss,
 } from './AdminShared';
 import { useGame } from '@/context/GameContext';
@@ -24,8 +24,7 @@ interface FormState {
   requiredLevel: string; requiredItem: string;
   requiredSacrifice: string; requiredSacrificeName: string;
   isFusion: boolean; fusionPartner: string; fusionPartnerName: string;
-  scannable: boolean; imageScale: string;
-  imageData: ImageData;
+  scannable: boolean;
 }
 
 const emptyForm = (): FormState => ({
@@ -37,8 +36,7 @@ const emptyForm = (): FormState => ({
   requiredLevel: '', requiredItem: '',
   requiredSacrifice: '', requiredSacrificeName: '',
   isFusion: false, fusionPartner: '', fusionPartnerName: '',
-  scannable: true, imageScale: '0.8',
-  imageData: { base64: null, mimeType: 'image/gif', previewUri: null },
+  scannable: true,
 });
 
 type PickerTarget = 'evolvesFrom' | 'sacrifice' | 'fusionPartner' | 'sendDigimon' | null;
@@ -96,9 +94,6 @@ export default function DigimonSection() {
       requiredSacrificeCharacter: form.requiredSacrifice || undefined,
       isFusion: form.isFusion, fusionPartner: form.fusionPartner || undefined,
       scannable: form.scannable,
-      imageBase64: form.imageData.base64 ?? undefined,
-      imageMimeType: form.imageData.mimeType || undefined,
-      imageScale: parseFloat(form.imageScale) || 0.8,
     };
   }
 
@@ -141,9 +136,6 @@ export default function DigimonSection() {
           spiritName: form.spiritName.trim() || undefined,
           spiritElement: form.spiritElement || undefined,
           scannable: form.scannable,
-          imageBase64: form.imageData.base64 ?? undefined,
-          imageMimeType: form.imageData.mimeType || undefined,
-          imageScale: parseFloat(form.imageScale) || 0.8,
         };
       } else {
         url = `${getApiUrl()}/digimons/${editingId}`;
@@ -183,8 +175,6 @@ export default function DigimonSection() {
         spiritName: ov?.spiritName ?? base.spiritName ?? '',
         spiritElement: (ov?.spiritElement ?? base.spiritElement ?? '') as ElemKey | '',
         scannable: ov?.scannable ?? true,
-        imageScale: String(ov?.imageScale ?? 0.8),
-        imageData: { base64: null, mimeType: 'image/png', previewUri: ov?.hasImage ? `${getApiUrl()}/overrides/${charId}/image` : null },
       });
       setIsBaseEdit(true); setBaseEditCharId(charId); setEditingId(null);
     } catch (e) { Alert.alert('Erro', String(e)); }
@@ -217,8 +207,7 @@ export default function DigimonSection() {
       isFusion: d.isFusion,
       fusionPartner: d.fusionPartner ?? '',
       fusionPartnerName: resolveDigimonName(d.fusionPartner ?? ''),
-      scannable: d.scannable, imageScale: String(d.imageScale ?? 0.8),
-      imageData: { base64: null, mimeType: 'image/gif', previewUri: d.hasImage ? `${getApiUrl()}/digimons/catalog/${d.dbId}/image` : null },
+      scannable: d.scannable,
     });
   }
 
@@ -314,10 +303,6 @@ export default function DigimonSection() {
         </>
       )}
       <ToggleRow label="Pode ser escaneado?" value={form.scannable} onChange={(v) => set('scannable', v)} />
-      <ImagePickerBlock data={form.imageData} onChange={(d) => set('imageData', d)} label="Imagem do Digimon (GIF/PNG — 256×256px)" cropWidth={256} cropHeight={256} />
-      {form.imageData.previewUri && (
-        <FieldInput label="Escala da imagem (0.2–2.5)" value={form.imageScale} onChange={(v) => set('imageScale', v)} numeric placeholder="0.8" />
-      )}
     </>
   );
 

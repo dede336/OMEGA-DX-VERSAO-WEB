@@ -266,8 +266,6 @@ function AddItemModal({
                     <View style={[styles.selectedRow, { backgroundColor: colors.background, borderColor: getDigimonRarityColor(selectedDigimon.rarity) }, pixelStyle]}>
                       {selectedDigimonImage ? (
                         <Image source={selectedDigimonImage} style={{ width: 32, height: 32 }} resizeMode="contain" />
-                      ) : selectedDigimon.isCustom && (selectedDigimon as any).dbId ? (
-                        <Image source={{ uri: `${apiUrl}/digimons/catalog/${(selectedDigimon as any).dbId}/image` }} style={{ width: 32, height: 32 }} resizeMode="contain" />
                       ) : (
                         <View style={[styles.fallbackIcon, { backgroundColor: getDigimonRarityColor(selectedDigimon.rarity) + '33' }]}>
                           <Text style={{ fontSize: 14 }}>🦖</Text>
@@ -289,7 +287,6 @@ function AddItemModal({
                       {filteredDigimons.map((c) => {
                         const img = getCharacterImageSource(c.id)
                           ?? getCharacterImageSourceByName(getKnownCharacterName(c.id) ?? c.name);
-                        const customDbId = (c as any).dbId;
                         return (
                           <TouchableOpacity
                             key={c.id}
@@ -298,8 +295,6 @@ function AddItemModal({
                           >
                             {img ? (
                               <Image source={img} style={{ width: 28, height: 28 }} resizeMode="contain" />
-                            ) : c.isCustom && customDbId ? (
-                              <Image source={{ uri: `${apiUrl}/digimons/catalog/${customDbId}/image` }} style={{ width: 28, height: 28 }} resizeMode="contain" />
                             ) : (
                               <View style={[styles.fallbackIcon, { width: 28, height: 28, backgroundColor: getDigimonRarityColor(c.rarity) + '33' }]}>
                                 <Text style={{ fontSize: 12 }}>🦖</Text>

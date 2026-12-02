@@ -58,13 +58,6 @@ const ELEMENT_GIFS: Record<string, any> = {
   EARTH:     require('../../assets/images/earth_status.webp'),
 };
 
-const SPECIAL_GIFS: Record<string, any> = {
-  omegamon:              require('../../assets/images/omegamon_digivolve.webp'),
-  shineGreymonBurstMode: require('../../assets/images/characters/shinegreymonbm_special.webp'),
-  rosemonBurstMode:      require('../../assets/images/characters/rosemonBurstMode_status.webp'),
-  imperialDramonPM:      require('../../assets/images/characters/imperialDramonPM_status.webp'),
-};
-
 export type PublicHomeProfile = Pick<ReturnType<typeof useGame>, 'playerName' | 'totalPlayerLevel' | 'tamerId' | 'bits' | 'gemas' | 'selectedCharacter' | 'pvpCrest' | 'pvpDigivice'> & {
   username: string; collectionSize: number; equippedItems: { brasao: string | null; digivice: string | null };
 };
@@ -217,7 +210,7 @@ export default function HomeScreen({ publicProfile }: { publicProfile?: PublicHo
       <View style={styles.statsStrip}>
         <Image source={homeTheme.currency} style={styles.themeFrame} resizeMode="stretch" />
         <View style={styles.statItem}>
-          <Image source={require('../../assets/images/digimon-icon.webp')} style={styles.statIcon} resizeMode="contain" />
+          <Feather name="zap" size={18} color={colors.foreground} />
           <Text style={[styles.statNum, { color: colors.foreground }]}>{publicProfile?.collectionSize ?? collection.length}</Text>
           <Text style={[styles.statLabel, { color: colors.mutedForeground }]}>{t('home.stat.digimons')}</Text>
         </View>
@@ -248,7 +241,7 @@ export default function HomeScreen({ publicProfile }: { publicProfile?: PublicHo
             {/* top colored strip */}
             <View style={styles.activeStrip}>
               {(() => {
-                const bgSrc = SPECIAL_GIFS[char.id] ?? ELEMENT_GIFS[char.element] ?? null;
+                const bgSrc = ELEMENT_GIFS[char.element] ?? null;
                 return (
                   <>
                     {bgSrc && (

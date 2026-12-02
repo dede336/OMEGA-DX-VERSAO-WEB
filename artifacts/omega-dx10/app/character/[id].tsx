@@ -37,11 +37,6 @@ import { applyAscensionBonus, getAscensionStars } from '@/utils/ascension';
 const DIGIVO_GIF             = require('../../assets/images/digivolution.webp');
 const FUSION_GIF             = require('../../assets/images/fusion_crimson.webp');
 const FUSION_RAINBOW_CORE    = require('../../assets/images/fusion_rainbow_core.png');
-const OMEGAMON_GIF              = require('../../assets/images/omegamon_digivolve.webp');
-const OMEGAMON_FUSION_INTRO     = require('../../assets/images/omegamon_fusion_intro.webp');
-const SHINEGREYMON_BM_GIF       = require('../../assets/images/digimons/shinegreymonbm.gif');
-const ROSEMON_BM_GIF            = require('../../assets/images/digimons/Rosemon_BM.gif');
-const IMPERIALDRAMON_PM_GIF     = require('../../assets/images/digimons/imperialDramonPM.gif');
 const LIGHT_STATUS_GIF          = require('../../assets/images/light_status.webp');
 const DARK_STATUS_GIF           = require('../../assets/images/dark_status.webp');
 const FIRE_STATUS_GIF           = require('../../assets/images/fire_status.webp');
@@ -300,11 +295,7 @@ export default function CharacterDetailScreen() {
     return () => anim.stop();
   }, [elemPulse]);
 
-  // GIF to show: intro during 'playing', reveal GIF during 'reveal'/'done'
-  const animGif =
-    fusePhase === 'playing' || fusePhase === 'color'
-      ? (fuseAnim?.toCharId === 'omegamon' ? OMEGAMON_FUSION_INTRO : FUSION_GIF)
-      : (fuseAnim?.toCharId === 'omegamon' ? OMEGAMON_GIF           : FUSION_GIF);
+  const animGif = FUSION_GIF;
   const fuseToChar   = fuseAnim ? (getCharacter(fuseAnim.toCharId) ?? null) : null;
   const fuseFromChar = fuseAnim ? (getCharacter(fuseAnim.fromCharId) ?? null) : null;
   const fuseFromImage = fuseAnim ? getCharacterImageSource(fuseAnim.fromCharId) : null;
@@ -314,17 +305,7 @@ export default function CharacterDetailScreen() {
     outputRange: ['0deg', '360deg'],
   });
 
-  const isOmegamon           = char.id === 'omegamon';
-  const isShineGreymonBM     = char.id === 'shineGreymonBurstMode';
-  const isRoseMonBM          = char.id === 'rosemonBurstMode';
-  const isImperialDramonPM   = char.id === 'imperialDramonPM';
-  const specialGif           = isOmegamon ? OMEGAMON_GIF
-    : isShineGreymonBM   ? SHINEGREYMON_BM_GIF
-    : isRoseMonBM        ? ROSEMON_BM_GIF
-    : isImperialDramonPM ? IMPERIALDRAMON_PM_GIF
-    : null;
-  const elementGif = ELEMENT_STATUS_GIFS[char.element] ?? null;
-  const bgGif      = specialGif ?? elementGif;
+  const bgGif = ELEMENT_STATUS_GIFS[char.element] ?? null;
 
   return (
     <>

@@ -164,7 +164,6 @@ router.post("/", requireAuth, async (req, res) => {
     res.status(400).json({ error: "Campos obrigatórios faltando" }); return;
   }
 
-  const hasImage = !!imageBase64;
 
   const [inserted] = await db.insert(customDigimonsTable).values({
     name: String(name),
@@ -185,7 +184,7 @@ router.post("/", requireAuth, async (req, res) => {
     isFusion: isFusion === true || isFusion === 'true',
     fusionPartner: fusionPartner ? String(fusionPartner) : null,
     scannable: scannable === false || scannable === 'false' ? false : true,
-    isActive: hasImage,
+    isActive: true,
     manualEdit: true,
     imageBase64: imageBase64 ? String(imageBase64) : null,
     imageMimeType: imageMimeType ? String(imageMimeType) : null,

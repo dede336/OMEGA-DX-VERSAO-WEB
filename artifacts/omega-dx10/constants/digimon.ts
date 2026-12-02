@@ -1,16 +1,12 @@
-// Cadastro usado pelo jogo: recebe os Digimon da API e associa a arte local.
-// Para trocar um sprite, edite digimonImages.ts. Para mudar uma linha, edite evolution.ts.
+// Cadastro usado pelo jogo: recebe os Digimon da API.
 import { Character, CHARACTERS } from './gameData';
 import { applyVariantEvolutionRules, LUCEMON_CANONICAL_RARITIES, KUDAMON_LINE_CANONICAL_RARITIES, CHRONOMON_LINE_CANONICAL_RARITIES, FIRE_LINE_CANONICAL_RARITIES, registerEvolutionLines } from './evolution';
 export { getFarmEvolutionTarget, hasDivineGiftPassive } from './evolution';
-import CHARACTER_IMAGES from './characterImages';
-import { NO_DIGIMON_IMAGE } from './digimonImages';
 
 interface CatalogCharacterEntry extends Character {
   dbId: number;
   scannable: boolean;
   imageScale: number;
-  imageApiUrl?: string;
 }
 
 interface OverrideEntry {
@@ -18,14 +14,13 @@ interface OverrideEntry {
   hp?: number; mp?: number; atk?: number; def?: number; spt?: number; spd?: number;
   description?: string; attackName?: string; attackElement?: string;
   spiritName?: string; spiritElement?: string;
-  imageScale?: number; scannable?: boolean; overrideImageUrl?: string;
+  imageScale?: number; scannable?: boolean;
 }
 
 let _catalogChars: Record<string, CatalogCharacterEntry> = {};
 let _rawCatalogDigimons: CatalogDigimonRaw[] = [];
 let _overrides: Record<string, OverrideEntry> = {};
 let _apiUrl = '';
-let _baseCharImageUrls: Record<string, string> = {};
 let _legacyCharacterIds = new Map<string, string>();
 
 export function migrateLegacyCharacterId(id: string): string {
@@ -72,17 +67,7 @@ function buildBaseNameMap(): Record<string, string> {
 }
 const BASE_NAME_MAP = buildBaseNameMap();
 
-// Normalized name → VG image lookup: strips non-alphanumeric chars and lowercases
-// so "BlackWarGreymon" → "blackwargreymon" matches key "blackWarGreymon"
 const _normKey = (s: string): string => s.toLowerCase().replace(/[^a-z0-9]/g, '');
-
-const _IMAGE_BY_NORM: Record<string, any> = (() => {
-  const map: Record<string, any> = {};
-  for (const [key, val] of Object.entries(CHARACTER_IMAGES as Record<string, any>)) {
-    map[_normKey(key)] = val;
-  }
-  return map;
-})();
 
 export function getRawCatalogDigimons(): CatalogDigimonRaw[] {
   return _rawCatalogDigimons;
@@ -169,7 +154,6 @@ export function loadCharacterCatalog(chars: CatalogDigimonRaw[], apiUrl: string)
   _rawCatalogDigimons = chars;
   _catalogChars = {};
   _elementBabyMap = {};
-  _baseCharImageUrls = {};
 
   for (const c of chars) {
     if (!c.name) continue; // skip entries with null/undefined name (bad DB data)
@@ -178,9 +162,6 @@ export function loadCharacterCatalog(chars: CatalogDigimonRaw[], apiUrl: string)
     // they must never form a second roster or be skipped from the server catalogue.
     const baseId = BASE_NAME_MAP[c.name.toLowerCase()];
     const canonicalId = baseId ?? c.id;
-    if (c.hasImage) {
-      _baseCharImageUrls[canonicalId] = `${apiUrl}/digimons/catalog/${c.dbId}/image?v=${c.imageUpdatedAt ?? 0}`;
-    }
 
     _catalogChars[canonicalId] = {
       id: canonicalId, dbId: c.dbId, name: c.name,
@@ -191,7 +172,6 @@ export function loadCharacterCatalog(chars: CatalogDigimonRaw[], apiUrl: string)
       attackName: c.attackName, attackElement: c.attackElement as Character['attackElement'],
       spiritName: c.spiritName, spiritElement: c.spiritElement as Character['spiritElement'],
       scannable: c.scannable, imageScale: c.imageScale ?? 0.8,
-      imageApiUrl: c.hasImage ? `${apiUrl}/digimons/catalog/${c.dbId}/image?v=${c.imageUpdatedAt ?? 0}` : undefined,
     };
 
   }
@@ -240,7 +220,7 @@ export function loadCharacterOverrides(overrides: Array<{
   description?: string; attackName?: string; attackElement?: string;
   spiritName?: string; spiritElement?: string;
   hasImage?: boolean; imageScale?: number; scannable?: boolean;
-}>, apiUrl: string) {
+}>, _apiUrl: string) {
   _overrides = {};
   for (const o of overrides) {
     _overrides[o.characterId] = {
@@ -249,7 +229,6 @@ export function loadCharacterOverrides(overrides: Array<{
       description: o.description, attackName: o.attackName, attackElement: o.attackElement,
       spiritName: o.spiritName, spiritElement: o.spiritElement,
       imageScale: o.imageScale, scannable: o.scannable,
-      overrideImageUrl: o.hasImage ? `${apiUrl}/overrides/${o.characterId}/image` : undefined,
     };
   }
 }
@@ -320,41 +299,13 @@ export function getKnownCharacterName(id: string): string | null {
   return null;
 }
 
-export function getCharacterImageSourceByName(name: string): any {
-  if (!name) return null;
-  return _IMAGE_BY_NORM[_normKey(name)] ?? null;
+// The game intentionally uses its generic visuals until 3D models are integrated.
+export function getCharacterImageSourceByName(_name: string): any {
+  return null;
 }
 
-export function getCharacterImageSource(id: string): any {
-  // Known legacy gacha IDs must resolve to the bundled image by Digimon name.
-  // This prevents a stale/missing catalogue API image from showing the wrong art.
-  const aliasedName = LEGACY_CHARACTER_NAME_ALIASES[id];
-  if (aliasedName) {
-    const aliasedImage = _IMAGE_BY_NORM[aliasedName];
-    if (aliasedImage) return aliasedImage;
-  }
-
-  // Lucemon X must always use the bundled animated GIF.
-  if (_normKey(id) === 'lucemonx' && (CHARACTER_IMAGES as Record<string, any>).lucemonX) {
-    return (CHARACTER_IMAGES as Record<string, any>).lucemonX;
-  }
-  const ov = _overrides[id];
-  if (ov?.overrideImageUrl) return { uri: ov.overrideImageUrl };
-
-  // Bundled Digimon artwork is the canonical visual when it exists.
-  // The server image is only a fallback. This prevents stale DB images from
-  // replacing corrected assets such as Flamon.gif and ZeedMillenniumon.gif.
-  if ((CHARACTER_IMAGES as Record<string, any>)[id]) return (CHARACTER_IMAGES as Record<string, any>)[id];
-  const catalogCharacter = _catalogChars[id];
-  if (catalogCharacter) {
-    const localByName = catalogCharacter.name ? _IMAGE_BY_NORM[_normKey(catalogCharacter.name)] : undefined;
-    if (localByName && localByName !== NO_DIGIMON_IMAGE) return localByName;
-  }
-  if (_baseCharImageUrls[id]) return { uri: _baseCharImageUrls[id] };
-  if (catalogCharacter?.imageApiUrl) return { uri: catalogCharacter.imageApiUrl };
-  // A imagem provisória só é usada para nomes vinculados em digimonImages.ts.
-  const knownName = catalogCharacter?.name ?? CHARACTERS[id]?.name;
-  return knownName ? _IMAGE_BY_NORM[_normKey(knownName)] ?? null : null;
+export function getCharacterImageSource(_id: string): any {
+  return null;
 }
 
 export function getCharacterImageScale(id: string): number {
