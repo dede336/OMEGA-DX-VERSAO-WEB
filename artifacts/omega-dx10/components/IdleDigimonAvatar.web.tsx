@@ -12,6 +12,16 @@ const MODELS = new Map<string, number>([
   ['piyomon', require('../assets/models/piyomon.glb')],
 ]);
 
+// These models need extra camera distance to fit their entire idle cycle.
+const WIDE_ORBIT_MODELS = new Map<string, number>([
+  ['apollomon', require('../assets/models/apollomon.glb')],
+  ['coronamon', require('../assets/models/coronamon.glb')],
+  ['firamon', require('../assets/models/firamon.glb')],
+  ['flaremon', require('../assets/models/flaremon.glb')],
+  ['ginryumon', require('../assets/models/ginryumon.glb')],
+  ['ryudamon', require('../assets/models/ryudamon.glb')],
+]);
+
 const FRAMED_MODELS = new Map<string, number>([
   ['gallantmon', require('../assets/models/gallantmon.glb')],
   ['gallantmoncrimsonmode', require('../assets/models/gallantmoncrimsonmode.glb')],
@@ -118,7 +128,7 @@ const FRAMED_CAMERA = {
 
 let viewerRegistration: Promise<unknown> | undefined;
 
-function IdleModel({ uri, name, size, fallback, framed, scale, bancoCamera = false, allowOrbit = false, frontAngle, orientation, animationName = 'idle' }: {
+function IdleModel({ uri, name, size, fallback, framed, scale, bancoCamera = false, wideOrbit = false, allowOrbit = false, frontAngle, orientation, animationName = 'idle' }: {
   uri: string;
   name: string;
   size: number;
@@ -126,6 +136,7 @@ function IdleModel({ uri, name, size, fallback, framed, scale, bancoCamera = fal
   framed: boolean;
   scale: number;
   bancoCamera?: boolean;
+  wideOrbit?: boolean;
   allowOrbit?: boolean;
   frontAngle?: number;
   orientation?: string;
@@ -171,7 +182,10 @@ function IdleModel({ uri, name, size, fallback, framed, scale, bancoCamera = fal
         'min-field-of-view': BANCO_FIELD_OF_VIEW,
         'max-field-of-view': BANCO_FIELD_OF_VIEW,
       }
-    : { 'camera-orbit': BANCO_AUTO_ORBIT, 'max-camera-orbit': BANCO_AUTO_ORBIT_LIMIT };
+    : {
+        'camera-orbit': wideOrbit ? '25deg 75deg 175%' : BANCO_AUTO_ORBIT,
+        'max-camera-orbit': wideOrbit ? 'auto auto 190%' : BANCO_AUTO_ORBIT_LIMIT,
+      };
 
   return createElement('div', { style: { position: 'relative', width: size, height: size, pointerEvents: 'none' } },
     !loaded && createElement('div', { style: { position: 'absolute', inset: 0, display: 'grid', placeItems: 'center' } }, fallback),
@@ -190,7 +204,7 @@ function IdleModel({ uri, name, size, fallback, framed, scale, bancoCamera = fal
         'disable-zoom': true,
       } : {}),
       ...camera,
-      ...(bancoCamera ? bancoCameraOptions : {}),
+      ...(bancoCamera || wideOrbit ? bancoCameraOptions : {}),
       ...(frontAngle === undefined ? {} : { 'camera-orbit': `${frontAngle}deg 75deg 2.60m` }),
       style: {
         position: 'absolute',
@@ -212,7 +226,8 @@ export function IdleDigimonAvatar({ characterId, name, size, fallback, framedSca
   const idKey = getDigimonModelKey(characterId);
   const nameKey = getDigimonModelKey(name ?? '');
   const framedModel = FRAMED_MODELS.get(idKey) ?? FRAMED_MODELS.get(nameKey);
-  const model = framedModel ?? MODELS.get(idKey) ?? MODELS.get(nameKey);
+  const wideOrbitModel = WIDE_ORBIT_MODELS.get(idKey) ?? WIDE_ORBIT_MODELS.get(nameKey);
+  const model = framedModel ?? wideOrbitModel ?? MODELS.get(idKey) ?? MODELS.get(nameKey);
   if (!model) return fallback;
   const sizeAdjustment = MODEL_SCALE_ADJUSTMENTS.get(idKey) ?? MODEL_SCALE_ADJUSTMENTS.get(nameKey) ?? 1;
   const uri = Asset.fromModule(model).uri;
@@ -234,6 +249,7 @@ export function IdleDigimonAvatar({ characterId, name, size, fallback, framedSca
       framed={framed}
       scale={measuredScale ?? framedScale * sizeAdjustment}
       bancoCamera={measuredScale !== undefined}
+      wideOrbit={wideOrbitModel !== undefined}
       allowOrbit={allowOrbit}
       frontAngle={isTokomon ? 0 : undefined}
       orientation={orientation}
