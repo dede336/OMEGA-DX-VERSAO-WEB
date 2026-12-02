@@ -109,6 +109,8 @@ const AVATAR_SCALE: Record<string, number> = {
   agumonSaver:      0.6,
 };
 
+const IDLE_STAGE_SCALE = { BABY: 0.65, TRAINING: 0.7, ROOKIE: 0.64 } as const;
+
 export function CharacterAvatar({ characterId, size = 72, borderColor, bgColor, dimmed, plain, ascensionStars = 0, showIdleModel = false, idleModelScale }: AvatarProps) {
   const img = getCharacterImageSource(characterId);
   const sprite = CHARACTER_SPRITE_SHEETS[characterId];
@@ -119,6 +121,8 @@ export function CharacterAvatar({ characterId, size = 72, borderColor, bgColor, 
   const imageName = (char?.name ?? characterId).toLowerCase().replace(/[^a-z]/g, '');
   const imgScale = baseImageScale * (imageName === 'exveemon' || imageName === 'gargomon' || imageName === 'ginryumon' || imageName === 'examon' || imageName === 'examonx' ? 1.2 : imageName === 'hyokomon' || imageName === 'guardromon' || imageName === 'guardomon' || imageName === 'kabuterimon' || imageName === 'huanglongmon' || imageName === 'huanglongmonruinmode' || imageName === 'sakuyamon' || imageName === 'sakuyamonmaidmode' || imageName === 'kuzuhamon' || imageName === 'kuzuhamonmikomode' || imageName === 'venusmon' || imageName === 'betelgammamon' ? 1.15 : imageName === 'hopmon' || imageName === 'tokomon' || imageName === 'flamon' ? 1.3 : imageName === 'blacksalamon' || imageName === 'salamonblack' || characterId === 'blackSalamon' ? 1.1 : 1);
   const isEgg = char?.rarity === 'EGG';
+  const stage = char?.rarity;
+  const stageScale = stage === 'BABY' || stage === 'TRAINING' || stage === 'ROOKIE' ? IDLE_STAGE_SCALE[stage] : 1;
   const auraPulse = useRef(new Animated.Value(0.55)).current;
 
   useEffect(() => {
@@ -159,7 +163,7 @@ export function CharacterAvatar({ characterId, size = 72, borderColor, bgColor, 
           characterId={characterId}
           name={char?.name}
           size={size}
-          framedScale={(idleModelScale ?? 1) * (char?.rarity === 'ROOKIE' ? 0.8 : 1)}
+          framedScale={(idleModelScale ?? 1) * stageScale}
           fallback={<Feather name="zap" size={size * 0.5} color={bc} />}
         />
       ) : sprite ? (
