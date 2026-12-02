@@ -1,10 +1,12 @@
 import type { ReactNode } from 'react';
+import type { RarityId } from '@/constants/gameData';
 
 export interface IdleDigimonAvatarProps {
   characterId: string;
   name?: string;
   size: number;
   framedScale?: number;
+  bancoStage?: RarityId;
   fallback: ReactNode;
 }
 

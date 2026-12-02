@@ -697,6 +697,7 @@ export default function BancoScreen() {
                       characterId={item.id}
                       showIdleModel
                       idleModelScale={2}
+                      bancoStage={rarity}
                       size={48}
                       ascensionStars={ownedMaxStars}
                     />

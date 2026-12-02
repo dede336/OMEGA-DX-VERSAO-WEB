@@ -1,6 +1,7 @@
 import { createElement, useEffect, useRef, useState } from 'react';
 import { Asset } from 'expo-asset';
 import type { IdleDigimonAvatarProps, StaticAssetModelProps } from './IdleDigimonAvatar';
+import { BANCO_AUTO_ORBIT, BANCO_AUTO_ORBIT_LIMIT, BANCO_FIELD_OF_VIEW, getBancoModelScale } from './bancoAvatarSizing';
 
 const MODELS = new Map<string, number>([
   ['agumonx', require('../assets/models/agumon-x.glb')],
@@ -138,13 +139,14 @@ function characterKey(name: string) {
 
 let viewerRegistration: Promise<unknown> | undefined;
 
-function IdleModel({ uri, name, size, fallback, framed, scale, frontAngle, animationName = 'idle' }: {
+function IdleModel({ uri, name, size, fallback, framed, scale, bancoCamera = false, frontAngle, animationName = 'idle' }: {
   uri: string;
   name: string;
   size: number;
   fallback: IdleDigimonAvatarProps['fallback'];
   framed: boolean;
   scale: number;
+  bancoCamera?: boolean;
   frontAngle?: number;
   animationName?: string | false;
 }) {
@@ -181,6 +183,14 @@ function IdleModel({ uri, name, size, fallback, framed, scale, frontAngle, anima
 
   const viewerSize = size * scale;
   const offset = (size - viewerSize) / 2;
+  const camera = framed ? FRAMED_CAMERA : { 'camera-orbit': '25deg 75deg auto' };
+  const bancoCameraOptions = framed
+    ? {
+        'field-of-view': BANCO_FIELD_OF_VIEW,
+        'min-field-of-view': BANCO_FIELD_OF_VIEW,
+        'max-field-of-view': BANCO_FIELD_OF_VIEW,
+      }
+    : { 'camera-orbit': BANCO_AUTO_ORBIT, 'max-camera-orbit': BANCO_AUTO_ORBIT_LIMIT };
 
   return createElement('div', { style: { position: 'relative', width: size, height: size, pointerEvents: 'none' } },
     !loaded && createElement('div', { style: { position: 'absolute', inset: 0, display: 'grid', placeItems: 'center' } }, fallback),
@@ -191,7 +201,8 @@ function IdleModel({ uri, name, size, fallback, framed, scale, frontAngle, anima
       loading: 'lazy',
       reveal: 'auto',
       'interaction-prompt': 'none',
-      ...(framed ? FRAMED_CAMERA : { 'camera-orbit': '25deg 75deg auto' }),
+      ...camera,
+      ...(bancoCamera ? bancoCameraOptions : {}),
       ...(frontAngle === undefined ? {} : { 'camera-orbit': `${frontAngle}deg 75deg 2.60m` }),
       style: {
         position: 'absolute',
@@ -206,7 +217,7 @@ function IdleModel({ uri, name, size, fallback, framed, scale, frontAngle, anima
   );
 }
 
-export function IdleDigimonAvatar({ characterId, name, size, fallback, framedScale = 1 }: IdleDigimonAvatarProps) {
+export function IdleDigimonAvatar({ characterId, name, size, fallback, framedScale = 1, bancoStage }: IdleDigimonAvatarProps) {
   const idKey = characterKey(characterId);
   const nameKey = characterKey(name ?? '');
   const framedModel = FRAMED_MODELS.get(idKey) ?? FRAMED_MODELS.get(nameKey);
@@ -216,6 +227,7 @@ export function IdleDigimonAvatar({ characterId, name, size, fallback, framedSca
   const uri = Asset.fromModule(model).uri;
   const framed = framedModel !== undefined;
   const isTokomon = idKey === 'tokomon' || nameKey === 'tokomon';
+  const bancoScale = bancoStage ? getBancoModelScale(bancoStage, idKey, nameKey) : undefined;
   return (
     <IdleModel
       key={uri}
@@ -224,7 +236,8 @@ export function IdleDigimonAvatar({ characterId, name, size, fallback, framedSca
       size={size}
       fallback={fallback}
       framed={framed}
-      scale={framedScale * sizeAdjustment}
+      scale={bancoScale ?? framedScale * sizeAdjustment}
+      bancoCamera={bancoScale !== undefined}
       frontAngle={isTokomon ? 0 : undefined}
       animationName={isTokomon ? 'walk' : 'idle'}
     />

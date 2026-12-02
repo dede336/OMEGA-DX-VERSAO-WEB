@@ -85,6 +85,7 @@ export function AnimatedEgg({ characterId, element, size }: { characterId: strin
 interface AvatarProps {
   showIdleModel?: boolean;
   idleModelScale?: number;
+  bancoStage?: RarityId;
   characterId: string;
   size?: number;
   borderColor?: string;
@@ -111,7 +112,7 @@ const AVATAR_SCALE: Record<string, number> = {
 
 const IDLE_STAGE_SCALE = { BABY: 0.65, TRAINING: 0.7, ROOKIE: 0.64 } as const;
 
-export function CharacterAvatar({ characterId, size = 72, borderColor, bgColor, dimmed, plain, ascensionStars = 0, showIdleModel = false, idleModelScale }: AvatarProps) {
+export function CharacterAvatar({ characterId, size = 72, borderColor, bgColor, dimmed, plain, ascensionStars = 0, showIdleModel = false, idleModelScale, bancoStage }: AvatarProps) {
   const img = getCharacterImageSource(characterId);
   const sprite = CHARACTER_SPRITE_SHEETS[characterId];
   const char = getCharacter(characterId) ?? CHARACTERS[characterId];
@@ -164,6 +165,7 @@ export function CharacterAvatar({ characterId, size = 72, borderColor, bgColor, 
           name={char?.name}
           size={size}
           framedScale={(idleModelScale ?? 1) * stageScale}
+          bancoStage={bancoStage}
           fallback={<Feather name="zap" size={size * 0.5} color={bc} />}
         />
       ) : sprite ? (
