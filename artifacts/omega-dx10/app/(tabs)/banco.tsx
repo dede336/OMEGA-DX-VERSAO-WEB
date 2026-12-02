@@ -486,7 +486,7 @@ export default function BancoScreen() {
                 {/* Header: avatar + name + status */}
                 <View style={st.detailHeader}>
                   <View style={[st.detailAvatarWrap, !item.isOwned && st.avatarGray]}>
-                    <CharacterAvatar characterId={item.id} size={72} ascensionStars={previewStars} />
+                    <CharacterAvatar characterId={item.id} showIdleModel size={72} ascensionStars={previewStars} />
                     <AscensionStars stars={previewStars} size="small" />
                   </View>
                   <View style={{ flex: 1, gap: 6 }}>
@@ -693,7 +693,7 @@ export default function BancoScreen() {
                 <View style={st.gridArtwork}>
                   <Image source={getTemaImages(tamerId).banco} style={st.gridThemeImage} resizeMode="contain" />
                   <View style={[st.gridAvatarWrap, !item.isOwned && st.avatarGray]}>
-                    <CharacterAvatar characterId={item.id} size={48} ascensionStars={ownedMaxStars} />
+                    <CharacterAvatar characterId={item.id} showIdleModel size={48} ascensionStars={ownedMaxStars} />
                   </View>
                 </View>
                 <View style={st.gridDetails}>

@@ -59,12 +59,15 @@
     "@expo-google-fonts/press-start-2p": "^0.4.1",
     "@expo-google-fonts/silkscreen": "^0.4.2",
     "@expo-google-fonts/vt323": "^0.4.1",
+    "@google/model-viewer": "4.1.0",
+    "expo-asset": "12.0.13",
     "expo-document-picker": "^14.0.8",
     "expo-file-system": "~19.0.24",
     "expo-image-manipulator": "^14.0.8",
     "expo-secure-store": "~15.0.8",
+    "expo-sharing": "~14.0.8",
     "expo-video": "^3.0.16",
     "socket.io-client": "^4.8.3",
-    "expo-sharing": "~14.0.8"
+    "three": "0.172.0"
   }
 }

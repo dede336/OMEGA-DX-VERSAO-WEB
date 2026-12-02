@@ -11,6 +11,7 @@ import {
 } from '@/constants/gameData';
 import { CHARACTER_SPRITE_SHEETS, EGG_IMAGES } from '@/constants/characterImages';
 import { getCharacterImageSource, getCharacterImageScale, getCharacter } from '@/constants/digimon';
+import { IdleDigimonAvatar } from '@/components/IdleDigimonAvatar';
 import { SpriteSheet } from '@/components/SpriteSheet';
 import { OwnedCharacter } from '@/context/GameContext';
 import ELEMENT_IMAGES from '@/constants/elementImages';
@@ -62,6 +63,7 @@ export function AnimatedEgg({ characterId, element, size }: { characterId: strin
 
 // ─── CharacterAvatar ───────────────────────────────────────────────────────────
 interface AvatarProps {
+  showIdleModel?: boolean;
   characterId: string;
   size?: number;
   borderColor?: string;
@@ -86,7 +88,7 @@ const AVATAR_SCALE: Record<string, number> = {
   agumonSaver:      0.6,
 };
 
-export function CharacterAvatar({ characterId, size = 72, borderColor, bgColor, dimmed, plain, ascensionStars = 0 }: AvatarProps) {
+export function CharacterAvatar({ characterId, size = 72, borderColor, bgColor, dimmed, plain, ascensionStars = 0, showIdleModel = false }: AvatarProps) {
   const img = getCharacterImageSource(characterId);
   const sprite = CHARACTER_SPRITE_SHEETS[characterId];
   const char = getCharacter(characterId) ?? CHARACTERS[characterId];
@@ -131,6 +133,8 @@ export function CharacterAvatar({ characterId, size = 72, borderColor, bgColor, 
       )}
       {isEgg ? (
         <AnimatedEgg characterId={characterId} element={char?.element ?? 'NULL'} size={size * 0.6} />
+      ) : showIdleModel ? (
+        <IdleDigimonAvatar characterId={characterId} name={char?.name} size={size} fallback={<Feather name="zap" size={size * 0.5} color={bc} />} />
       ) : sprite ? (
         <SpriteSheet
           source={sprite.source}
@@ -415,7 +419,7 @@ export function ScanCard({ characterId, scanPct, onCreate }: ScanCardProps) {
     <View style={[scanStyles.card, { backgroundColor: colors.card, borderColor: complete ? colors.primary : colors.border }, pixelStyle]}>
       <View style={[scanStyles.topAccent, { backgroundColor: rarityColor + (complete ? 'ff' : '55') }]} />
       <View style={scanStyles.header}>
-        <CharacterAvatar characterId={characterId} size={Platform.select({ web: 56, default: 80 })} dimmed={!complete} />
+        <CharacterAvatar characterId={characterId} size={Platform.select({ web: 56, default: 80 })} dimmed={!complete} showIdleModel />
         <View style={[scanStyles.info, { marginLeft: Platform.select({ web: 8, default: 14 }) }]}>
           <Text localize={false} numberOfLines={1} style={[scanStyles.name, { color: complete ? colors.foreground : colors.mutedForeground }]}>{char.name}</Text>
           <Text style={[scanStyles.rarity, { color: rarityColor }]}>{RARITY_LABELS[char.rarity]}</Text>

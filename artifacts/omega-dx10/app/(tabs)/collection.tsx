@@ -154,7 +154,7 @@ function DigiGridCard({ owned, char, isSelected, canEvolve, tamerAccent, onPress
         </View>
         <View style={gridCardStyles.avatar}>
           <CharacterAvatar
-            characterId={owned.characterId}
+            characterId={owned.characterId} showIdleModel
             size={char.rarity === 'EGG' || owned.characterId === 'mushroomon' ? 90 * 0.8 : owned.characterId === 'salamon' ? 90 * 0.85 : owned.characterId === 'blackSalamon' ? 90 * 1.15 : 90}
             ascensionStars={owned.ascensionStars}
           />
@@ -639,7 +639,7 @@ export default function CollectionScreen() {
                           />
                         );
                       }
-                      return <CharacterAvatar characterId={modalOwned.characterId} size={72} />;
+                      return <CharacterAvatar characterId={modalOwned.characterId} showIdleModel size={72} />;
                     })()}
                     <View style={styles.sheetHeroText}>
                       <Text style={[styles.sheetTitle, { color: colors.foreground }]}>

@@ -5,6 +5,7 @@ const projectRoot = __dirname;
 const workspaceRoot = path.resolve(projectRoot, "../..");
 
 const config = getDefaultConfig(projectRoot);
+config.resolver.assetExts.push("glb");
 
 // pnpm monorepo: watch workspace packages (not the whole root to avoid temp dirs)
 config.watchFolders = [

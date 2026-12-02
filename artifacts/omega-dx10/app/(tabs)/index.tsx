@@ -256,7 +256,7 @@ export default function HomeScreen({ publicProfile }: { publicProfile?: PublicHo
                     <View style={styles.activeDigimonStage}>
                       <Image source={homeTheme.base} style={styles.activeBase} resizeMode="contain" />
                       <View style={styles.activeDigimonPosition}>
-                        <CharacterAvatar characterId={char.id} size={72} />
+                        <CharacterAvatar characterId={char.id} showIdleModel size={72} />
                       </View>
                     </View>
                   </>
