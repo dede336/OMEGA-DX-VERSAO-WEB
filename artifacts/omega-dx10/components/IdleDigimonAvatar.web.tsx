@@ -9,6 +9,14 @@ const MODELS = new Map<string, number>([
 ]);
 
 const FRAMED_MODELS = new Map<string, number>([
+  ['gallantmon', require('../assets/models/gallantmon.glb')],
+  ['gallantmoncrimsonmode', require('../assets/models/gallantmoncrimsonmode.glb')],
+  ['gallantmonx', require('../assets/models/gallantmonx.glb')],
+  ['gigimon', require('../assets/models/gigimon.glb')],
+  ['growlmon', require('../assets/models/growlmon.glb')],
+  ['guilmon', require('../assets/models/guilmon.glb')],
+  ['jyarimon', require('../assets/models/jyarimon.glb')],
+  ['wargrowlmon', require('../assets/models/wargrowlmon.glb')],
   ['agumon', require('../assets/models/agumon.glb')],
   ['angemon', require('../assets/models/angemon.glb')],
   ['angewomon', require('../assets/models/angewomon.glb')],
@@ -78,6 +86,9 @@ const FRAMED_CAMERA = {
 
 function characterKey(name: string) {
   const key = name.toLowerCase().replace(/x[\s-]*antibody/g, 'x').replace(/[^a-z0-9]/g, '');
+  if (key === 'megalogrowlmon') return 'wargrowlmon';
+  if (key === 'dukemon' || key === 'dukemoncrimsonmode' || key === 'dukemonx') return key.replace('dukemon', 'gallantmon');
+  if (key === 'gallantmoncm') return 'gallantmoncrimsonmode';
   if (key === 'blackgatomon') return 'blacktailmon';
   if (key === 'rosemonbm') return 'rosemonburstmode';
   if (key === 'ophanimonfdm') return 'ophanimonfalldownmode';
@@ -99,13 +110,14 @@ function characterKey(name: string) {
 
 let viewerRegistration: Promise<unknown> | undefined;
 
-function IdleModel({ uri, name, size, fallback, framed, scale, animate = true }: {
+function IdleModel({ uri, name, size, fallback, framed, scale, frontAngle, animate = true }: {
   uri: string;
   name: string;
   size: number;
   fallback: IdleDigimonAvatarProps['fallback'];
   framed: boolean;
   scale: number;
+  frontAngle?: number;
   animate?: boolean;
 }) {
   const viewer = useRef<HTMLElement>(null);
@@ -152,6 +164,7 @@ function IdleModel({ uri, name, size, fallback, framed, scale, animate = true }:
       reveal: 'auto',
       'interaction-prompt': 'none',
       ...(framed ? FRAMED_CAMERA : { 'camera-orbit': '25deg 75deg auto' }),
+      ...(frontAngle === undefined ? {} : { 'camera-orbit': `${frontAngle}deg 75deg 2.60m` }),
       style: {
         position: 'absolute',
         top: offset,
@@ -182,6 +195,7 @@ export function IdleDigimonAvatar({ characterId, name, size, fallback, framedSca
       fallback={fallback}
       framed={framed}
       scale={framedScale}
+      frontAngle={idKey === 'tokomon' || nameKey === 'tokomon' ? 155 : undefined}
     />
   );
 }

@@ -159,7 +159,7 @@ export function CharacterAvatar({ characterId, size = 72, borderColor, bgColor, 
           characterId={characterId}
           name={char?.name}
           size={size}
-          framedScale={idleModelScale}
+          framedScale={(idleModelScale ?? 1) * (char?.rarity === 'ROOKIE' ? 0.8 : 1)}
           fallback={<Feather name="zap" size={size * 0.5} color={bc} />}
         />
       ) : sprite ? (
