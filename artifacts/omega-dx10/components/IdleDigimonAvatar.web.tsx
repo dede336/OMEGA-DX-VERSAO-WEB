@@ -116,7 +116,7 @@ const FRAMED_CAMERA = {
 
 let viewerRegistration: Promise<unknown> | undefined;
 
-function IdleModel({ uri, name, size, fallback, framed, scale, bancoCamera = false, frontAngle, orientation, animationName = 'idle' }: {
+function IdleModel({ uri, name, size, fallback, framed, scale, bancoCamera = false, allowOrbit = false, frontAngle, orientation, animationName = 'idle' }: {
   uri: string;
   name: string;
   size: number;
@@ -124,6 +124,7 @@ function IdleModel({ uri, name, size, fallback, framed, scale, bancoCamera = fal
   framed: boolean;
   scale: number;
   bancoCamera?: boolean;
+  allowOrbit?: boolean;
   frontAngle?: number;
   orientation?: string;
   animationName?: string | false;
@@ -180,6 +181,12 @@ function IdleModel({ uri, name, size, fallback, framed, scale, bancoCamera = fal
       loading: 'lazy',
       reveal: 'auto',
       'interaction-prompt': 'none',
+      ...(allowOrbit && loaded ? {
+        'camera-controls': true,
+        'touch-action': 'pan-y',
+        'disable-pan': true,
+        'disable-zoom': true,
+      } : {}),
       ...camera,
       ...(bancoCamera ? bancoCameraOptions : {}),
       ...(frontAngle === undefined ? {} : { 'camera-orbit': `${frontAngle}deg 75deg 2.60m` }),
@@ -190,6 +197,8 @@ function IdleModel({ uri, name, size, fallback, framed, scale, bancoCamera = fal
         width: viewerSize,
         height: viewerSize,
         opacity: loaded ? 1 : 0,
+        pointerEvents: allowOrbit && loaded ? 'auto' : 'none',
+        cursor: allowOrbit && loaded ? 'grab' : undefined,
         background: 'transparent',
         '--progress-bar-height': '0px',
       },
@@ -197,7 +206,7 @@ function IdleModel({ uri, name, size, fallback, framed, scale, bancoCamera = fal
   );
 }
 
-export function IdleDigimonAvatar({ characterId, name, size, fallback, framedScale = 1, bancoStage, fitIdleModel }: IdleDigimonAvatarProps) {
+export function IdleDigimonAvatar({ characterId, name, size, fallback, framedScale = 1, bancoStage, fitIdleModel, allowOrbit }: IdleDigimonAvatarProps) {
   const idKey = getDigimonModelKey(characterId);
   const nameKey = getDigimonModelKey(name ?? '');
   const framedModel = FRAMED_MODELS.get(idKey) ?? FRAMED_MODELS.get(nameKey);
@@ -223,6 +232,7 @@ export function IdleDigimonAvatar({ characterId, name, size, fallback, framedSca
       framed={framed}
       scale={measuredScale ?? framedScale * sizeAdjustment}
       bancoCamera={measuredScale !== undefined}
+      allowOrbit={allowOrbit}
       frontAngle={isTokomon ? 0 : undefined}
       orientation={orientation}
       animationName={isTokomon ? 'walk' : 'idle'}

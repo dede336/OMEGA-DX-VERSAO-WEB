@@ -355,6 +355,7 @@ export default function CharacterDetailScreen() {
               size={Platform.OS === 'web' && char.rarity !== 'EGG' ? 144 : 90}
               showIdleModel
               fitIdleModel
+              allowOrbit
               ascensionStars={owned.ascensionStars}
             />
           </View>
@@ -901,7 +902,7 @@ const styles = StyleSheet.create({
   backBtn: { marginBottom: 16, alignSelf: 'flex-start', padding: 4 },
   errorText: { textAlign: 'center', fontSize: 14, margin: 40 },
   heroCard: { borderRadius: 20, borderWidth: 1.5, overflow: 'hidden', marginBottom: 16 },
-  heroStrip: { alignItems: 'center', paddingTop: 24, paddingBottom: 16 },
+  heroStrip: { alignItems: 'center', paddingTop: 24, paddingBottom: 16, overflow: 'hidden' },
   heroStripGif: {
     ...StyleSheet.absoluteFillObject as any,
     width: '100%', height: '100%',
