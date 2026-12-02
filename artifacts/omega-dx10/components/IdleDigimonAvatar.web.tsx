@@ -5,6 +5,8 @@ import type { IdleDigimonAvatarProps, StaticAssetModelProps } from './IdleDigimo
 import { BANCO_AUTO_ORBIT, BANCO_AUTO_ORBIT_LIMIT, BANCO_FIELD_OF_VIEW, getBancoModelScale, getDigimonPreviewScale } from './bancoAvatarSizing';
 
 const MODELS = new Map<string, number>([
+  ['sunmon', require('../assets/models/sunmon.glb')],
+  ['moonmon', require('../assets/models/moonmon.glb')],
   ['agumonx', require('../assets/models/agumon-x.glb')],
   ['blackagumonx', require('../assets/models/black-agumon-x.glb')],
   ['piyomon', require('../assets/models/piyomon.glb')],
