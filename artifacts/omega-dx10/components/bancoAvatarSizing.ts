@@ -4,7 +4,7 @@ const STAGE_SIZE: Record<RarityId, number> = {
   EGG: 1,
   BABY: 1,
   TRAINING: 1.35,
-  ROOKIE: 1.6,
+  ROOKIE: 1.6 * 1.15,
   CHAMPION: 1.9,
   ULTIMATE: 2.2,
   MEGA: 2.2,
