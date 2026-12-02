@@ -12,6 +12,7 @@ import {
   CODEX_ORDER, EVOLUTIONS, ALTERNATE_EVOLUTIONS, EXTRA_ALTERNATE_EVOLUTIONS, FUSIONS, SCANNABLE_CHARACTERS,
 } from '@/constants/gameData';
 import { pixelStyle } from '@/constants/pixelStyle';
+import { getImperialdramonFormKey } from '@/constants/digimonModelKeys';
 import { CharacterAvatar, ScanCard, AttributeBadge, ElementBadge } from '@/components/GameComponents';
 import { getTemaImages } from '@/constants/temaImages';
 import { CatalogDigimonRaw, getRawCatalogDigimons, getAllCharacters, getCharacter } from '@/constants/digimon';
@@ -279,27 +280,30 @@ export default function BancoScreen() {
       ...Object.keys(registered).filter((id) => !CODEX_ORDER.includes(id)),
     ];
 
-    const seen = new Set<string>();
-    return preferredOrder.flatMap((id) => {
+    const entriesByName = new Map<string, string>();
+    for (const id of preferredOrder) {
       const char = registered[id];
-      if (!char || char.rarity === 'EGG') return [];
-      const canonicalId = char.id || id;
-      const uniqueKey = char.name.trim().toLowerCase();
-      if (seen.has(uniqueKey)) return [];
-      seen.add(uniqueKey);
+      if (!char || char.rarity === 'EGG') continue;
+      const formKey = getImperialdramonFormKey(char.name);
+      const key = formKey ?? char.name.trim().toLowerCase();
+      const previousId = entriesByName.get(key);
+      // Preserve the owned entry, even if it was saved under an alternate name.
+      if (previousId && (!formKey || ownedSet.has(previousId) || !ownedSet.has(id))) continue;
+      entriesByName.set(key, id);
+    }
 
+    return Array.from(entriesByName.values(), (id) => {
+      const char = registered[id];
       const methods = getObtainMethods(id);
-      const isOwned = ownedSet.has(id) || ownedSet.has(canonicalId);
-      const isCatalog = true;
-      return [{
+      return {
         id,
         char,
         methods,
-        isOwned,
+        isOwned: ownedSet.has(id) || ownedSet.has(char.id),
         isAvailable: methods.length > 0,
-        isCatalog,
+        isCatalog: true,
         isActive: true,
-      }];
+      };
     });
   }, [ownedSet, rosterRevision]);
 
@@ -313,11 +317,14 @@ export default function BancoScreen() {
   const entries = useMemo(() => baseEntries, [baseEntries]);
 
   const totalCount = entries.length;
+  const obtainedCount = entries.filter((entry) => entry.isOwned).length;
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
+    const searchedForm = getImperialdramonFormKey(q);
     const result = entries.filter((e) => {
-      if (q && !e.char.name.toLowerCase().includes(q)) return false;
+      const matchesForm = searchedForm && getImperialdramonFormKey(e.char.name) === searchedForm;
+      if (q && !matchesForm && !e.char.name.toLowerCase().includes(q)) return false;
       if (filter === 'owned' && !e.isOwned) return false;
       if (filter === 'missing' && e.isOwned) return false;
       if (filter === 'available' && (!e.isAvailable || e.isOwned)) return false;
@@ -457,7 +464,7 @@ export default function BancoScreen() {
       {/* Count row */}
       <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 14, marginBottom: 4 }}>
         <Text style={[st.countText, { color: colors.mutedForeground, flex: 1 }]}>
-          {ownedSet.size}/{totalCount} {t('banco.obtained')} · {filtered.length} {t('banco.shown')}
+          {obtainedCount}/{totalCount} {t('banco.obtained')} · {filtered.length} {t('banco.shown')}
           {!rosterReady && ` · ${t('banco.loadingDots')}`}
         </Text>
         {activeFiltersCount > 0 && (
@@ -486,7 +493,7 @@ export default function BancoScreen() {
                 {/* Header: avatar + name + status */}
                 <View style={st.detailHeader}>
                   <View style={[st.detailAvatarWrap, !item.isOwned && st.avatarGray]}>
-                    <CharacterAvatar characterId={item.id} showIdleModel size={72} ascensionStars={previewStars} />
+                    <CharacterAvatar characterId={item.id} showIdleModel fitIdleModel size={Platform.OS === 'web' ? 88 : 72} ascensionStars={previewStars} />
                     <AscensionStars stars={previewStars} size="small" />
                   </View>
                   <View style={{ flex: 1, gap: 6 }}>

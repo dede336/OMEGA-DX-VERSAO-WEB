@@ -96,6 +96,20 @@ const MODEL_MEASUREMENTS = new Map<string, readonly [number, number, number]>([
   ['yuramon', [40, 21, 28]],
 ]);
 
+function getModelGrowth(key: string) {
+  return key === 'gallantmon' || key === 'gallantmoncrimsonmode' ? 1.1 : 1;
+}
+
+export function getDigimonPreviewScale(id: string, name: string) {
+  const key = MODEL_MEASUREMENTS.has(id) ? id : name;
+  const measurement = MODEL_MEASUREMENTS.get(key);
+  if (!measurement) return undefined;
+
+  const [bodyHeight, horizontalReach, verticalReach] = measurement;
+  // Fill most of the preview while keeping wings, weapons and idle motion in view.
+  return Math.min(104 * getModelGrowth(key) / bodyHeight, 73 / horizontalReach, 71 / verticalReach);
+}
+
 export function getBancoModelScale(stage: RarityId, id: string, name: string) {
   const key = MODEL_MEASUREMENTS.has(id) ? id : name;
   const measurement = MODEL_MEASUREMENTS.get(key);
@@ -105,7 +119,7 @@ export function getBancoModelScale(stage: RarityId, id: string, name: string) {
   const stageSize = key.endsWith('x') ? STAGE_SIZE.ULTRA : STAGE_SIZE[stage];
   if (stageSize === undefined) return undefined;
   const stageGrowth = stageSize >= STAGE_SIZE.CHAMPION ? CHAMPION_AND_ABOVE_GROWTH : 1;
-  return BANCO_ADDITIONAL_GROWTH * stageGrowth * Math.min(
+  return BANCO_ADDITIONAL_GROWTH * stageGrowth * getModelGrowth(key) * Math.min(
     JYARIMON_BODY_HEIGHT * stageSize / bodyHeight,
     MAX_HORIZONTAL_REACH / horizontalReach,
     MAX_VERTICAL_REACH / verticalReach,

@@ -1,7 +1,8 @@
 import { createElement, useEffect, useRef, useState } from 'react';
 import { Asset } from 'expo-asset';
+import { getDigimonModelKey } from '@/constants/digimonModelKeys';
 import type { IdleDigimonAvatarProps, StaticAssetModelProps } from './IdleDigimonAvatar';
-import { BANCO_AUTO_ORBIT, BANCO_AUTO_ORBIT_LIMIT, BANCO_FIELD_OF_VIEW, getBancoModelScale } from './bancoAvatarSizing';
+import { BANCO_AUTO_ORBIT, BANCO_AUTO_ORBIT_LIMIT, BANCO_FIELD_OF_VIEW, getBancoModelScale, getDigimonPreviewScale } from './bancoAvatarSizing';
 
 const MODELS = new Map<string, number>([
   ['agumonx', require('../assets/models/agumon-x.glb')],
@@ -113,30 +114,6 @@ const FRAMED_CAMERA = {
   'max-field-of-view': '36deg',
 };
 
-function characterKey(name: string) {
-  const key = name.toLowerCase().replace(/x[\s-]*antibody/g, 'x').replace(/[^a-z0-9]/g, '');
-  if (key === 'megalogrowlmon') return 'wargrowlmon';
-  if (key === 'dukemon' || key === 'dukemoncrimsonmode' || key === 'dukemonx') return key.replace('dukemon', 'gallantmon');
-  if (key === 'gallantmoncm') return 'gallantmoncrimsonmode';
-  if (key === 'blackgatomon') return 'blacktailmon';
-  if (key === 'rosemonbm') return 'rosemonburstmode';
-  if (key === 'ophanimonfdm') return 'ophanimonfalldownmode';
-  if (key === 'yukibotamon') return 'yukimibotamon';
-  if (key === 'gatomon') return 'tailmon';
-  if (key === 'omnimon') return 'omegamon';
-  if (key === 'holyangemon') return 'magnaangemon';
-  if (key === 'goddramon') return 'goldramon';
-  if (key === 'holydramon') return 'magnadramon';
-  if (key === 'plotmon') return 'salamon';
-  if (key === 'biyomon') return 'piyomon';
-  if (key === 'imperialdramonfightermode') return 'imperialdramonfm';
-  if (key === 'imperialdramonpaladinmode') return 'imperialdramonpm';
-  if (key === 'fladramon') return 'flamedramon';
-  if (key === 'lighdramon') return 'raidramon';
-  if (key === 'blackimperialdramon') return 'blackimperialdramondm';
-  return key.replace(/^((?:black)?imperialdramon)dragonmode$/, '$1dm');
-}
-
 let viewerRegistration: Promise<unknown> | undefined;
 
 function IdleModel({ uri, name, size, fallback, framed, scale, bancoCamera = false, frontAngle, orientation, animationName = 'idle' }: {
@@ -214,14 +191,15 @@ function IdleModel({ uri, name, size, fallback, framed, scale, bancoCamera = fal
         height: viewerSize,
         opacity: loaded ? 1 : 0,
         background: 'transparent',
+        '--progress-bar-height': '0px',
       },
     }),
   );
 }
 
-export function IdleDigimonAvatar({ characterId, name, size, fallback, framedScale = 1, bancoStage }: IdleDigimonAvatarProps) {
-  const idKey = characterKey(characterId);
-  const nameKey = characterKey(name ?? '');
+export function IdleDigimonAvatar({ characterId, name, size, fallback, framedScale = 1, bancoStage, fitIdleModel }: IdleDigimonAvatarProps) {
+  const idKey = getDigimonModelKey(characterId);
+  const nameKey = getDigimonModelKey(name ?? '');
   const framedModel = FRAMED_MODELS.get(idKey) ?? FRAMED_MODELS.get(nameKey);
   const model = framedModel ?? MODELS.get(idKey) ?? MODELS.get(nameKey);
   if (!model) return fallback;
@@ -232,7 +210,9 @@ export function IdleDigimonAvatar({ characterId, name, size, fallback, framedSca
   const isFlamedramon = idKey === 'flamedramon' || nameKey === 'flamedramon';
   // The Flamedramon asset was exported lying along the depth axis.
   const orientation = isFlamedramon ? '0deg 90deg 0deg' : undefined;
-  const bancoScale = bancoStage ? getBancoModelScale(bancoStage, idKey, nameKey) : undefined;
+  const measuredScale = fitIdleModel
+    ? getDigimonPreviewScale(idKey, nameKey)
+    : bancoStage ? getBancoModelScale(bancoStage, idKey, nameKey) : undefined;
   return (
     <IdleModel
       key={uri}
@@ -241,8 +221,8 @@ export function IdleDigimonAvatar({ characterId, name, size, fallback, framedSca
       size={size}
       fallback={fallback}
       framed={framed}
-      scale={bancoScale ?? framedScale * sizeAdjustment}
-      bancoCamera={bancoScale !== undefined}
+      scale={measuredScale ?? framedScale * sizeAdjustment}
+      bancoCamera={measuredScale !== undefined}
       frontAngle={isTokomon ? 0 : undefined}
       orientation={orientation}
       animationName={isTokomon ? 'walk' : 'idle'}

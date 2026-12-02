@@ -7,6 +7,7 @@ export interface IdleDigimonAvatarProps {
   size: number;
   framedScale?: number;
   bancoStage?: RarityId;
+  fitIdleModel?: boolean;
   fallback: ReactNode;
 }
 
