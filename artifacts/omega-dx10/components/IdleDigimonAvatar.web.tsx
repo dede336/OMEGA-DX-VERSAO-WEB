@@ -241,11 +241,19 @@ function IdleModel({ uri, name, size, fallback, framed, scale, bancoCamera = fal
   );
 }
 
+function getModelAsset(idKey: string, nameKey: string) {
+  return FRAMED_MODELS.get(idKey) ?? FRAMED_MODELS.get(nameKey) ?? MODELS.get(idKey) ?? MODELS.get(nameKey);
+}
+
+export function getDigimonModelAsset(characterId: string, name: string) {
+  return getModelAsset(getDigimonModelKey(characterId), getDigimonModelKey(name));
+}
+
 export function IdleDigimonAvatar({ characterId, name, size, fallback, framedScale = 1, bancoStage, fitIdleModel, allowOrbit }: IdleDigimonAvatarProps) {
   const idKey = getDigimonModelKey(characterId);
   const nameKey = getDigimonModelKey(name ?? '');
   const framedModel = FRAMED_MODELS.get(idKey) ?? FRAMED_MODELS.get(nameKey);
-  const model = framedModel ?? MODELS.get(idKey) ?? MODELS.get(nameKey);
+  const model = getModelAsset(idKey, nameKey);
   if (!model) return fallback;
   const sizeAdjustment = MODEL_SCALE_ADJUSTMENTS.get(idKey) ?? MODEL_SCALE_ADJUSTMENTS.get(nameKey) ?? 1;
   const uri = Asset.fromModule(model).uri;

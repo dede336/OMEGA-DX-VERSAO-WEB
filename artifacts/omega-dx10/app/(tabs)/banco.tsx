@@ -232,6 +232,7 @@ export default function BancoScreen() {
   }, [token, getApiUrl, refreshRosterData]);
 
   const [search, setSearch] = useState('');
+  const [scanOnly, setScanOnly] = useState(false);
   const [filter, setFilter] = useState<Filter>('all');
   const [attrFilter, setAttrFilter] = useState('');
   const [rarityFilter, setRarityFilter] = useState('');
@@ -344,6 +345,16 @@ export default function BancoScreen() {
       return a.char.name.localeCompare(b.char.name);
     });
   }, [entries, search, filter, attrFilter, rarityFilter, elemFilter]);
+
+  const scanQuery = search.trim().toLowerCase();
+  const scanIds = new Set([...SCANNABLE_CHARACTERS, ...catalogDigimons.filter((entry) => entry.scannable).map((entry) => entry.id)]);
+  const scanTargets = Array.from(scanIds).filter((id) => {
+    const char = getCharacter(id);
+    return !ownedSet.has(id) && char && (!scanQuery || char.name.toLowerCase().includes(scanQuery))
+      && (!elemFilter || char.element === elemFilter)
+      && (!rarityFilter || char.rarity === rarityFilter)
+      && (!attrFilter || char.attribute === attrFilter);
+  });
 
   const st = styles(colors);
 
@@ -464,9 +475,17 @@ export default function BancoScreen() {
       {/* Count row */}
       <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 14, marginBottom: 4 }}>
         <Text style={[st.countText, { color: colors.mutedForeground, flex: 1 }]}>
-          {obtainedCount}/{totalCount} {t('banco.obtained')} · {filtered.length} {t('banco.shown')}
+          {obtainedCount}/{totalCount} {t('banco.obtained')} · {scanOnly ? scanTargets.length : filtered.length} {t('banco.shown')}
           {!rosterReady && ` · ${t('banco.loadingDots')}`}
         </Text>
+        <TouchableOpacity
+          accessibilityRole="button"
+          accessibilityState={{ selected: scanOnly }}
+          onPress={() => setScanOnly((active) => !active)}
+          style={[st.scanButton, { backgroundColor: scanOnly ? colors.primary : colors.card, borderColor: colors.border }, pixelStyle]}
+        >
+          <Text style={[st.filterBtnText, { color: scanOnly ? colors.primaryForeground : colors.foreground }]}>Scan</Text>
+        </TouchableOpacity>
         {activeFiltersCount > 0 && (
           <TouchableOpacity onPress={() => { setAttrFilter(''); setRarityFilter(''); setElemFilter(''); }}
             style={{ flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 8, paddingVertical: 3, borderRadius: 8, backgroundColor: '#ef444422', borderWidth: 1, borderColor: '#ef4444' }}>
@@ -640,7 +659,7 @@ export default function BancoScreen() {
         <ActivityIndicator color={colors.primary} style={{ marginTop: 24 }} />
       ) : (
         <FlatList
-          data={filtered}
+          data={scanOnly ? [] : filtered}
           keyExtractor={(item) => item.id}
           numColumns={3}
           columnWrapperStyle={{ gap: 6 }}
@@ -648,27 +667,16 @@ export default function BancoScreen() {
           contentContainerStyle={{ padding: 10, paddingBottom: 40, gap: 6 }}
           ListFooterComponent={
             <View style={{ marginTop: 8 }}>
-              {SCANNABLE_CHARACTERS
-                .filter((charId) => !collection.some((c) => c.characterId === charId))
-                .filter((charId) => {
-                  const q = search.trim().toLowerCase();
-                  if (!q) return true;
-                  const char = getCharacter(charId);
-                  return char ? char.name.toLowerCase().includes(q) : true;
-                })
-                .map((charId) => {
-                  const scan = scanProgress[charId] ?? 0;
-                  return (
-                    <ScanCard
-                      key={charId}
-                      characterId={charId}
-                      scanPct={scan}
-                      onCreate={() => createFromScan(charId)}
-                    />
-                  );
-                })
-              }
-              {SCANNABLE_CHARACTERS.some((charId) => !collection.some((c) => c.characterId === charId)) && (
+              {scanTargets.map((charId) => (
+                <ScanCard
+                  key={charId}
+                  characterId={charId}
+                  scanPct={scanProgress[charId] ?? 0}
+                  tamerId={tamerId}
+                  onCreate={() => createFromScan(charId)}
+                />
+              ))}
+              {scanTargets.length > 0 && (
                 <View style={[st.scanInfoBanner, { backgroundColor: colors.card, borderColor: colors.border }, pixelStyle]}>
                   <Text style={[st.scanInfoText, { color: colors.mutedForeground }]}>
                     {t('banco.scanInfo')}
@@ -772,6 +780,7 @@ function styles(colors: ReturnType<typeof useColors>) {
       fontSize: 12,
       padding: 0,
     },
+    scanButton: { borderWidth: 1, paddingHorizontal: 10, paddingVertical: 6, marginLeft: 6 },
     filterBtnRow: {
       flexDirection: 'row',
       paddingHorizontal: 12,

@@ -10,9 +10,10 @@ import {
   CHARACTERS, expToNextLevel, getScaledStats,
 } from '@/constants/gameData';
 import { CHARACTER_SPRITE_SHEETS, EGG_IMAGES } from '@/constants/characterImages';
-import { getCharacterImageSource, getCharacterImageScale, getCharacter } from '@/constants/digimon';
+import { getCharacterImageSource, getCharacterImageScale, getCharacter, getRawCatalogDigimons, getApiUrl } from '@/constants/digimon';
 import { IdleDigimonAvatar, StaticAssetModel } from '@/components/IdleDigimonAvatar';
 import { SpriteSheet } from '@/components/SpriteSheet';
+import { ScanCrystal } from '@/components/ScanCrystal';
 import { OwnedCharacter } from '@/context/GameContext';
 import ELEMENT_IMAGES from '@/constants/elementImages';
 import ATTRIBUTE_IMAGES from '@/constants/attributeImages';
@@ -440,23 +441,33 @@ const cardStyles = StyleSheet.create({
 interface ScanCardProps {
   characterId: string;
   scanPct: number;
+  tamerId?: string | null;
   onCreate: () => void;
 }
 
-export function ScanCard({ characterId, scanPct, onCreate }: ScanCardProps) {
+export function ScanCard({ characterId, scanPct, tamerId, onCreate }: ScanCardProps) {
   const colors = useColors();
-  const char = CHARACTERS[characterId];
+  const char = getCharacter(characterId) ?? CHARACTERS[characterId];
   if (!char) return null;
 
   const rarityColor = RARITY_COLORS[char.rarity];
   const complete = scanPct >= 100;
   const pct = Math.min(100, scanPct);
+  const entry = getRawCatalogDigimons().find((row) => row.id === characterId && row.hasImage);
+  const imageUri = entry ? `${getApiUrl()}/digimons/catalog/${entry.dbId}/image` : undefined;
 
   return (
     <View style={[scanStyles.card, { backgroundColor: colors.card, borderColor: complete ? colors.primary : colors.border }, pixelStyle]}>
       <View style={[scanStyles.topAccent, { backgroundColor: rarityColor + (complete ? 'ff' : '55') }]} />
       <View style={scanStyles.header}>
-        <CharacterAvatar characterId={characterId} size={Platform.select({ web: 56, default: 80 })} dimmed={!complete} showIdleModel />
+        <ScanCrystal
+          characterId={characterId}
+          name={char.name}
+          tamerId={tamerId}
+          imageUri={imageUri}
+          size={Platform.OS === 'web' ? 96 : 80}
+          fallback={<CharacterAvatar characterId={characterId} size={Platform.OS === 'web' ? 56 : 80} dimmed={Platform.OS !== 'web' && !complete} showIdleModel={Platform.OS !== 'web'} />}
+        />
         <View style={[scanStyles.info, { marginLeft: Platform.select({ web: 8, default: 14 }) }]}>
           <Text localize={false} numberOfLines={1} style={[scanStyles.name, { color: complete ? colors.foreground : colors.mutedForeground }]}>{char.name}</Text>
           <Text style={[scanStyles.rarity, { color: rarityColor }]}>{RARITY_LABELS[char.rarity]}</Text>
