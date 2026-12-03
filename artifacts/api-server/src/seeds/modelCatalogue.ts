@@ -8,19 +8,25 @@ const catalogueAdditions = {
   },
   CHAMPION: {
     stats: [165, 150, 105, 92, 95, 98],
-    names: ["Jazardmon", "Lavorvomon", "Omekamon", "Tuskmon"],
+    names: ["Jazardmon", "Lavorvomon", "Omekamon", "Tuskmon", "GoldNumemon", "ShellNumemon"],
   },
   ULTIMATE: {
     stats: [240, 225, 155, 135, 145, 140],
-    names: ["BlackWarGrowlmon", "MegaKabuterimonBlue", "Mephistomon", "Mihiramon", "Orochimon", "Sandiramon", "Vajramon", "Vikaralamon"],
+    names: ["BlackWarGrowlmon", "MegaKabuterimonBlue", "Mephistomon", "Mihiramon", "Orochimon", "Sandiramon", "Vajramon", "Vikaralamon", "BlackKingNumemon", "Duramon", "SuperStarmon", "Vademon"],
   },
   MEGA: {
     stats: [300, 285, 200, 175, 185, 180],
-    names: ["BanchoGolemon", "Gulfmon", "Metallicdramon", "SamudramonFierceBladeMode", "Titamon", "Volcanicdramon"],
+    names: ["BanchoGolemon", "Gulfmon", "Metallicdramon", "SamudramonFierceBladeMode", "Titamon", "Volcanicdramon", "Armageddemon", "Durandamon", "Ebemon", "Kentaurosmon X"],
   },
 };
 
-const catalogueAliases = new Map([["megakabuterimonblue", "atlurkabuterimonblue"]]);
+const catalogueAliases = new Map<string, readonly string[]>([
+  ["megakabuterimonblue", ["atlurkabuterimonblue"]],
+  ["shellnumemon", ["karatsukinumemon"]],
+  ["armageddemon", ["armagemon"]],
+  ["ebemon", ["ebmon"]],
+  ["kentaurosmonx", ["sleipmonx"]],
+]);
 const normalizeName = (name: string) => name.toLowerCase().replace(/[^a-z0-9]/g, "");
 
 export async function seedModelCatalogue(): Promise<void> {
@@ -34,7 +40,7 @@ export async function seedModelCatalogue(): Promise<void> {
       const [hp, mp, atk, def, spt, spd] = stats;
       for (const name of names) {
         const key = normalizeName(name);
-        if (existing.has(key) || existing.has(catalogueAliases.get(key) ?? key)) continue;
+        if (existing.has(key) || catalogueAliases.get(key)?.some((alias) => existing.has(alias))) continue;
         additions.push({
           name, rarity, attribute: "DA", element: "NULL", hp, mp, atk, def, spt, spd,
           description: "Digimon do universo digital.",
