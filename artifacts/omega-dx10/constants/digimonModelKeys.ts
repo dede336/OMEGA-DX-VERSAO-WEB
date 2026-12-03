@@ -14,6 +14,19 @@ const IMPERIALDRAMON_FORMS = new Map([
 ]);
 
 const MODEL_ALIASES = new Map([
+  ['agumonblk', 'blackagumon'],
+  ['algomonmega', 'argomonmega'],
+  ['argomon', 'argomonmega'],
+  ['argomonultimate', 'algomonultimate'],
+  ['atlurkabuterimon', 'megakabuterimon'],
+  ['atlurkabuterimonblue', 'megakabuterimonblue'],
+  ['bancholilimon', 'bancholillymon'],
+  ['craniamonx', 'craniummonx'],
+  ['kuzuhamonmaidmode', 'kuzuhamonmikomode'],
+  ['kuzuhamonmm', 'kuzuhamonmikomode'],
+  ['megakabuterimonred', 'megakabuterimon'],
+  ['omegamonmercifulmode', 'omnimonmercifulmode'],
+  ['yggdrasil7d6', 'yggdrasill7d6'],
   ['agumonsavers', 'agumonsaver'],
   ['chimeramon', 'kimeramon'],
   ['darktyrannomon', 'darktyranomon'],

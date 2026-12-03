@@ -8,6 +8,7 @@ import { seedAccounts, seedCustomDigimons, seedCharacterOverrides, activateAllSe
 import { inicializadorSistema } from "./lib/systemAccounts.js";
 import { initSocket } from "./lib/socket.js";
 import { markSeedReady } from "./lib/startupState.js";
+import { seedModelCatalogue } from "./seeds/modelCatalogue.js";
 
 if (!process.env["SESSION_SECRET"]?.trim()) {
   throw new Error("SESSION_SECRET must be configured before starting the API");
@@ -33,6 +34,7 @@ async function autoMigrate() {
 async function runSeed() {
   try {
     await seedAccounts(); await seedCustomDigimons(); await seedCharacterOverrides();
+    await seedModelCatalogue();
     await syncImagesFromFolder(); await applyManualImageDecisions(); await seedSpiritItems();
     await activateAllSeededDigimons(); await deactivateLegacyEntries();
     await deactivateDuplicateEntries(); await removeCanonicalDuplicates(); await fixBrokenEvolvesFromIds(); await fixDigimonRarities();
