@@ -15,6 +15,7 @@ import { pixelStyle } from '@/constants/pixelStyle';
 import { CharacterAvatar, AnimatedEgg } from '@/components/GameComponents';
 import { StaticAssetModel } from '@/components/IdleDigimonAvatar';
 import EvolutionAnimation from '@/components/EvolutionAnimation';
+import DigifarmIsland from '@/components/DigifarmIsland';
 import ENERGY_PILL_IMAGE from '@/constants/energyPillImage';
 import { useLanguage } from '@/context/LanguageContext';
 import { isAsfalto, snapAsfalto, resolveAsfaltoMeta, AsfaltoMeta, ASFALTO_GRID } from '@/utils/asfaltoAutoConnect';
@@ -459,6 +460,10 @@ export default function DigifarmScreen() {
   const decoAnimPos = useRef(new Animated.ValueXY({ x: FARM_CANVAS_W / 2, y: FARM_CANVAS_H / 2 })).current;
   const placingDecoPosRef = useRef<{ x: number; y: number }>({ x: FARM_CANVAS_W / 2, y: FARM_CANVAS_H / 2 });
   const isPlacing = placingDecoType !== null || movingDecoId !== null;
+  const [islandView, setIslandView] = useState(Platform.OS === 'web');
+  const [islandUnavailable, setIslandUnavailable] = useState(false);
+  const showIsland = islandView && !isPlacing && !islandUnavailable;
+  const onIslandError = useCallback(() => setIslandUnavailable(true), []);
   const isoGridCells = useMemo(() => {
     const g = ASFALTO_GRID;
     const cells: { key: string; left: number; top: number }[] = [];
@@ -1164,10 +1169,30 @@ export default function DigifarmScreen() {
         keyboardShouldPersistTaps="handled"
       >
 
+        {Platform.OS === 'web' && !isPlacing && (
+          islandUnavailable ? <Text style={styles.islandError}>{t('farm.islandError')}</Text> : (
+            <View style={[styles.tabRow, { width: viewW }]}>
+              {[true, false].map((useIsland) => (
+                <TouchableOpacity
+                  key={String(useIsland)}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: islandView === useIsland }}
+                  onPress={() => setIslandView(useIsland)}
+                  style={[styles.tabBtn, islandView === useIsland && styles.tabBtnActive]}
+                >
+                  <Text style={[styles.tabBtnText, islandView === useIsland && styles.tabBtnTextActive]}>
+                    {t(useIsland ? 'farm.islandView' : 'farm.manageView')}
+                  </Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+          )
+        )}
+
         {/* ── Wrapper: mapa + slots + moldura ─────────────────────────── */}
         <View style={{ position: 'relative', width: viewW, minHeight: frameH + 330 }}>
 
-        {/* Farm canvas — quadrado com frame, panning habilitado */}
+        {showIsland ? <DigifarmIsland size={viewW} onError={onIslandError} /> : (
         <View
           ref={farmViewRef}
           style={[
@@ -1680,23 +1705,6 @@ export default function DigifarmScreen() {
 
           </Animated.View>
 
-          {/* HUD */}
-          <View pointerEvents="none" style={[styles.hudTop, { top: 10 }]}>
-            <View style={styles.hudPill}>
-              <Text style={{ fontSize: 13 }}>🌿</Text>
-              <Text style={styles.hudTitle}>DIGIFARM {activeFarmSlots.length}/{maxSlots}</Text>
-              <Text style={{ fontSize: 11, marginLeft: 6 }}>{weatherIcon}</Text>
-              <Text style={[styles.hudTitle, { marginLeft: 2 }]}>{timeLabel}</Text>
-            </View>
-            {(farmEggSlots.some((id) => farmProcessInfo(id)?.ready) || activeNurserySlots.some((id) => farmProcessInfo(id)?.ready)) && (
-              <View style={[styles.hudPill, { marginTop: 5, borderColor:'#fbbf24' }]}>
-                <Text style={{ fontSize: 11 }}>🔔</Text>
-                <Text style={[styles.hudTitle, { color:'#fbbf24' }]}>CHOCAR / EVOLUIR DISPONÍVEL</Text>
-              </View>
-            )}
-          </View>
-
-
           {/* ── Zoom controls ─────────────────────────────────────────── */}
           {!isPlacing && (
             <View style={styles.zoomControls}>
@@ -1707,6 +1715,24 @@ export default function DigifarmScreen() {
               <TouchableOpacity style={styles.zoomBtn} onPress={() => applyZoom(userZoomRef.current / 1.3)} activeOpacity={0.75}>
                 <Text style={styles.zoomBtnText}>−</Text>
               </TouchableOpacity>
+            </View>
+          )}
+        </View>
+
+        )}
+
+        {/* HUD */}
+        <View pointerEvents="none" style={[styles.hudTop, { top: 10 }]}>
+          <View style={styles.hudPill}>
+            <Text style={{ fontSize: 13 }}>🌿</Text>
+            <Text style={styles.hudTitle}>DIGIFARM {activeFarmSlots.length}/{maxSlots}</Text>
+            <Text style={{ fontSize: 11, marginLeft: 6 }}>{weatherIcon}</Text>
+            <Text style={[styles.hudTitle, { marginLeft: 2 }]}>{timeLabel}</Text>
+          </View>
+          {(farmEggSlots.some((id) => farmProcessInfo(id)?.ready) || activeNurserySlots.some((id) => farmProcessInfo(id)?.ready)) && (
+            <View style={[styles.hudPill, { marginTop: 5, borderColor:'#fbbf24' }]}>
+              <Text style={{ fontSize: 11 }}>🔔</Text>
+              <Text style={[styles.hudTitle, { color:'#fbbf24' }]}>CHOCAR / EVOLUIR DISPONÍVEL</Text>
             </View>
           )}
         </View>
@@ -2205,6 +2231,7 @@ const styles = StyleSheet.create({
   productionRewardFloat: { position: 'absolute', flexDirection: 'row', alignItems: 'center', gap: 3 },
   productionRewardImage: { width: 46, height: 46 },
   productionRewardQty: { color: '#fff', fontSize: 19, fontWeight: '900', textShadowColor: '#000', textShadowOffset: { width: 0, height: 2 }, textShadowRadius: 5 },
+  islandError: { color: '#fdba74', fontSize: 12, marginBottom: 8 },
   farmCanvas: { width: FARM_CANVAS_W, height: FARM_CANVAS_H, position: 'relative' as const },
   farmBgImg: { width: FARM_CANVAS_W, height: FARM_CANVAS_H, position: 'absolute' as const, top: 0, left: 0 },
   digimonOnFarm: { position: 'absolute' as const, top: 0, left: 0, zIndex: 6 },
