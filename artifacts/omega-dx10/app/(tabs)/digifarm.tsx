@@ -12,8 +12,8 @@ import { CHARACTERS, PRE_ROOKIE_STAGE_RARITIES, RARITY_LABELS } from '@/constant
 import { GAME_MAPS } from '@/constants/fases';
 import { getCharacter, getFarmEvolutionTarget } from '@/constants/digimon';
 import { pixelStyle } from '@/constants/pixelStyle';
-import { CharacterAvatar, AnimatedEgg } from '@/components/GameComponents';
-import { StaticAssetModel } from '@/components/IdleDigimonAvatar';
+import { CharacterAvatar, AnimatedEgg, getEggModelAsset } from '@/components/GameComponents';
+import { StaticAssetModel, getDigimonModelAsset } from '@/components/IdleDigimonAvatar';
 import EvolutionAnimation from '@/components/EvolutionAnimation';
 import DigifarmIsland from '@/components/DigifarmIsland';
 import { FARM_DECOR_MODELS } from '@/constants/farmDecor';
@@ -611,6 +611,28 @@ export default function DigifarmScreen() {
       mirrored: decoration.mirrored,
       rotation: decoration.rotation,
     })), [farmDecorations]);
+  const islandEggs = useMemo(() => farmEggSlots.slice(0, maxSlots).flatMap((id) => {
+    const owned = collection.find((entry) => entry.ownedId === id);
+    if (!owned) return [];
+    const character = getCharacter(owned.characterId);
+    return [{ id, asset: getEggModelAsset(owned.characterId, character?.element ?? 'NULL') }];
+  }), [collection, farmEggSlots, maxSlots]);
+  const islandActors = showIsland ? roamingSlots.flatMap((id, index) => {
+    const owned = collection.find((entry) => entry.ownedId === id);
+    if (!owned) return [];
+    const character = getCharacter(owned.characterId) ?? CHARACTERS[owned.characterId];
+    const asset = getDigimonModelAsset(owned.characterId, character?.name ?? '');
+    if (asset === undefined) return [];
+    const rarity = character?.rarity;
+    const height = rarity === 'BABY' ? 0.052 : rarity === 'TRAINING' ? 0.062 : rarity === 'ROOKIE' ? 0.083 : 0.104;
+    return [{
+      id, asset, height,
+      position: () => {
+        const { x, y } = (digiAnims[index] as Animated.ValueXY & { __getValue(): { x: number; y: number } }).__getValue();
+        return { x: clamp((x - 100) / (FARM_CANVAS_W - 200), 0, 1), y: clamp((y - 100) / (FARM_CANVAS_H - 200), 0, 1) };
+      },
+    }];
+  }) : [];
   const placedHouse = farmDecorations.find((d) => d.type === 'house');
   const houseAnchor = placedHouse ? { x: placedHouse.x, y: placedHouse.y } : { x: 760, y: 405 };
   const nestPositions = NEST_OFFSETS.map((off) => ({ x: houseAnchor.x + off.x, y: houseAnchor.y + off.y }));
@@ -1166,7 +1188,7 @@ export default function DigifarmScreen() {
         {/* ── Wrapper: mapa + slots + moldura ─────────────────────────── */}
         <View style={{ position: 'relative', width: viewW, minHeight: frameH + 330 }}>
 
-        {showIsland ? <DigifarmIsland size={viewW} farmHour={farmHour} onError={onIslandError} decorations={islandDecorations} tamerId={tamerId} /> : (
+        {showIsland ? <DigifarmIsland size={viewW} farmHour={farmHour} weather={weather} onError={onIslandError} decorations={islandDecorations} tamerId={tamerId} actors={islandActors} eggs={islandEggs} incubatorAsset={INCUBATOR_MODELS[tamerId ?? ''] ?? INCUBATOR_MODELS.tamer_tai} /> : (
         <View
           ref={farmViewRef}
           style={[

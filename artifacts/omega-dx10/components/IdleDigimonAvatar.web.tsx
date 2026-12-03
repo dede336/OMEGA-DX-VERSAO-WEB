@@ -13,6 +13,9 @@ const MODELS = new Map<string, number>([
 ]);
 
 const FRAMED_MODELS = new Map<string, number>([
+  ['conomon', require('../assets/models/conomon.glb')],
+  ['cherubimonx', require('../assets/models/cherubimonx.glb')],
+  ['evilcherubimonx', require('../assets/models/evilcherubimonx.glb')],
   ['armadillomon', require('../assets/models/armadillomon.glb')],
   ['armageddemon', require('../assets/models/armageddemon.glb')],
   ['bancholeomon', require('../assets/models/bancholeomon.glb')],

@@ -6,9 +6,25 @@ export interface DigifarmDecorationPlacement {
   rotation?: number;
 }
 
+export interface DigifarmActor {
+  id: string;
+  asset: number;
+  height: number;
+  position: () => { x: number; y: number };
+}
+
+export interface DigifarmEgg {
+  id: string;
+  asset: number;
+}
+
 export interface DigifarmIslandProps {
   size: number;
   farmHour: number;
+  weather: 'clear' | 'rain' | 'snow';
+  actors: readonly DigifarmActor[];
+  eggs: readonly DigifarmEgg[];
+  incubatorAsset: number;
   decorations?: DigifarmDecorationPlacement[];
   tamerId?: string | null;
   onError: () => void;

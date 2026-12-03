@@ -1,9 +1,10 @@
 import {
   AmbientLight, AnimationMixer, Box3, DirectionalLight, Group, OrthographicCamera, Scene,
-  Sphere, Sprite, SpriteMaterial, SRGBColorSpace, Texture, TextureLoader, Vector3, WebGLRenderer,
+  Sphere, Sprite, SpriteMaterial, SRGBColorSpace, TextureLoader, Vector3, WebGLRenderer,
 } from 'three';
-import type { Material, Mesh, Object3D } from 'three';
+import type { Mesh, Object3D } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { disposeSceneObjects as disposeObject } from './sceneResources';
 
 interface ScanCrystalOptions {
   capsule: string;
@@ -15,24 +16,6 @@ interface ScanCrystalOptions {
 const LOADER = new GLTFLoader();
 const TEXTURES = new TextureLoader();
 const SECONDS_PER_TURN = 22;
-
-function disposeObject(root: Object3D) {
-  const textures = new Set<Texture>();
-  const materials = new Set<Material>();
-  root.traverse((object) => {
-    const mesh = object as Mesh;
-    if (!(object instanceof Sprite)) mesh.geometry?.dispose();
-    if (!mesh.material) return;
-    for (const material of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) {
-      materials.add(material);
-      for (const value of Object.values(material)) {
-        if (value instanceof Texture) textures.add(value);
-      }
-    }
-  });
-  textures.forEach((texture) => texture.dispose());
-  materials.forEach((material) => material.dispose());
-}
 
 async function loadOccupant(model: string | undefined, imageUri: string | undefined, radius: number): Promise<Object3D | undefined> {
   if (model) {
@@ -131,7 +114,7 @@ export function mountScanCrystal(canvas: HTMLCanvasElement, options: ScanCrystal
     if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
       const start = performance.now();
       let lastFrame = start;
-      renderer.setAnimationLoop((now) => {
+      renderer.setAnimationLoop((now: number) => {
         if (now - lastFrame < 30) return;
         lastFrame = now;
         turntable.rotation.y = 0.35 + (now - start) * Math.PI * 2 / (SECONDS_PER_TURN * 1000);

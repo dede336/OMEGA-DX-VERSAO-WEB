@@ -1,0 +1,262 @@
+import {
+  ACESFilmicToneMapping, AnimationMixer, Box3, DirectionalLight, Group, HemisphereLight,
+  MathUtils, PerspectiveCamera, Quaternion, Scene, Spherical, Vector3, WebGLRenderer,
+} from 'three';
+import type { AnimationAction, Bone, Material } from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { Asset } from 'expo-asset';
+import type { DigifarmActor, DigifarmDecorationPlacement, DigifarmEgg } from './DigifarmIsland';
+import { FARM_SURFACE, inFrontOfHouse, islandXZ } from './digifarmPosition';
+import { disposeSceneObjects } from './sceneResources';
+
+type Actor = {
+  input: DigifarmActor;
+  group?: Group;
+  body?: Group;
+  mixer?: AnimationMixer;
+  idle?: AnimationAction;
+  walk?: AnimationAction;
+  walking: boolean;
+  phase: number;
+  legs: { bone: Bone; before: Quaternion; sign: number }[];
+};
+
+const MIN_DISTANCE = 1.03;
+const MAX_DISTANCE = 3.8;
+const OVERVIEW_DISTANCE = 2.7;
+const LOADER = new GLTFLoader();
+const assetUri = (id: number) => Asset.fromModule(id).uri;
+
+function mountOnGround(model: Group, height: number) {
+  const bounds = new Box3().setFromObject(model, true);
+  const center = bounds.getCenter(new Vector3());
+  const modelHeight = bounds.max.y - bounds.min.y;
+  if (!(modelHeight > 0)) throw new Error('Empty DigiFarm model');
+  const group = new Group();
+  group.add(model);
+  model.position.sub(new Vector3(center.x, bounds.min.y, center.z));
+  group.scale.setScalar(height / modelHeight);
+  return group;
+}
+
+function makeActor(input: DigifarmActor, model: GLTF): Actor {
+  const mixer = new AnimationMixer(model.scene);
+  const idleClip = model.animations.find((clip) => /^idle$/i.test(clip.name));
+  const walkClip = model.animations.find((clip) => /^(walk|walking|move|move2)$/i.test(clip.name))?.clone();
+  if (walkClip) {
+    walkClip.tracks = walkClip.tracks.filter((track) => !/(^|[.:_])(?:root|prefab|center)\.position$/i.test(track.name));
+  }
+  const idle = idleClip && mixer.clipAction(idleClip);
+  const walk = walkClip?.tracks.length ? mixer.clipAction(walkClip) : undefined;
+  idle?.play();
+  mixer.update(0);
+  const body = mountOnGround(model.scene, input.height);
+  const group = new Group();
+  group.add(body);
+  const position = islandXZ(input.position().x, input.position().y);
+  group.position.set(position.x, FARM_SURFACE, position.z);
+  const legs: Actor['legs'] = [];
+  if (!walk) {
+    model.scene.traverse((object) => {
+      if (!(object as Bone).isBone || !/(?:thigh|upleg|upperleg|(?:^|_)leg)(?:[_.-]?[lr]|left|right|[_.-]?\d+[_.-]?[lr])$/i.test(object.name)) return;
+      const sign = /(?:l|left)$/i.test(object.name) ? 1 : -1;
+      legs.push({ bone: object as Bone, before: object.quaternion.clone(), sign });
+    });
+  }
+  return { input, group, body, mixer, idle, walk, legs, phase: 0, walking: false };
+}
+
+function updateActor(actor: Actor, dt: number) {
+  const { group, body, mixer } = actor;
+  if (!group || !body || !mixer) return;
+  const pos = actor.input.position();
+  const target = islandXZ(pos.x, pos.y);
+  const dx = target.x - group.position.x;
+  const dz = target.z - group.position.z;
+  const moving = Math.hypot(dx, dz) > 0.0001;
+  group.position.x = target.x;
+  group.position.z = target.z;
+
+  if (moving) {
+    const heading = Math.atan2(dx, dz);
+    const angle = Math.atan2(Math.sin(heading - group.rotation.y), Math.cos(heading - group.rotation.y));
+    group.rotation.y += angle * (1 - Math.exp(-dt * 12));
+  }
+  if (moving !== actor.walking && actor.walk) {
+    if (moving) {
+      actor.idle?.fadeOut(0.18);
+      actor.walk.reset().setEffectiveWeight(1).fadeIn(0.18).play();
+    } else {
+      actor.walk.fadeOut(0.18);
+      actor.idle?.reset().setEffectiveWeight(1).fadeIn(0.18).play();
+    }
+  }
+  actor.walking = moving;
+  for (const { bone, before } of actor.legs) bone.quaternion.copy(before);
+  mixer.update(dt);
+  if (!actor.walk && moving) actor.phase += dt * 10;
+  const stride = moving && !actor.walk ? Math.sin(actor.phase) : 0;
+  body.position.y = MathUtils.lerp(body.position.y, Math.abs(stride) * actor.input.height * 0.055, 1 - Math.exp(-dt * 14));
+  for (const { bone, before, sign } of actor.legs) {
+    before.copy(bone.quaternion);
+    bone.rotateX(stride * sign * 0.30);
+  }
+}
+
+export function createDigifarmRenderer(
+  canvas: HTMLCanvasElement,
+  onCloudFrame: (horizon: number, opacity: number, overhead: number) => void,
+  onError: () => void,
+) {
+  const renderer = new WebGLRenderer({ canvas, alpha: true, antialias: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.toneMapping = ACESFilmicToneMapping;
+  const scene = new Scene();
+  const camera = new PerspectiveCamera(34, 1, 0.012, 25);
+  const controls = new OrbitControls(camera, canvas);
+  controls.enablePan = false;
+  controls.enableDamping = true;
+  controls.dampingFactor = 0.12;
+  controls.minDistance = MIN_DISTANCE;
+  controls.maxDistance = MAX_DISTANCE;
+  controls.maxPolarAngle = Math.PI / 2;
+  controls.target.set(0, 0, 0);
+  camera.position.setFromSpherical(new Spherical(OVERVIEW_DISTANCE, MathUtils.degToRad(51), MathUtils.degToRad(28)));
+  controls.update();
+  const fill = new HemisphereLight('#e7f5ff', '#6e775a', 2.25);
+  const sunlight = new DirectionalLight('#fff1db', 2.35);
+  sunlight.position.set(-1.5, 3.2, 2.4);
+  const nests = new Group();
+  scene.add(fill, sunlight, nests);
+  let island: Group | undefined;
+  let islandRequest = 0;
+  let nestRequest = 0;
+  let disposed = false;
+  let frameTime: number | undefined;
+  const actors = new Map<string, Actor>();
+  const projected = new Vector3();
+  const platformCorners = [
+    new Vector3(-0.32, 0.12, -0.42), new Vector3(0.32, 0.12, -0.42),
+    new Vector3(-0.32, 0.12, 0.42), new Vector3(0.32, 0.12, 0.42),
+  ];
+  const onContextLost = (event: Event) => { event.preventDefault(); onError(); };
+  canvas.addEventListener('webglcontextlost', onContextLost);
+
+  function removeActor(actor: Actor) {
+    actor.mixer?.stopAllAction();
+    if (actor.group) {
+      scene.remove(actor.group);
+      disposeSceneObjects(actor.group);
+    }
+  }
+
+  renderer.setAnimationLoop((time: number) => {
+    const dt = frameTime === undefined ? 0 : Math.min((time - frameTime) * 0.001, 0.05);
+    frameTime = time;
+    controls.update();
+    actors.forEach((actor) => updateActor(actor, dt));
+    const distance = controls.getDistance();
+    const zoomFade = MathUtils.smoothstep(distance, MIN_DISTANCE + 0.025, OVERVIEW_DISTANCE);
+    // Project the top of the central platform at the current orbit, including top view.
+    let top = -Infinity;
+    for (const corner of platformCorners) top = Math.max(top, projected.copy(corner).project(camera).y);
+    const overhead = MathUtils.smoothstep(Math.cos(controls.getPolarAngle()), 0.78, 0.98);
+    onCloudFrame(MathUtils.clamp((1 - top) * 50, 9, 46), zoomFade, overhead);
+    renderer.render(scene, camera);
+  });
+
+  return {
+    resize(size: number) { renderer.setSize(size, size, false); },
+    setHour(hour: number) {
+      const daylight = MathUtils.clamp(Math.min((hour - 4.6) / 2, (20.3 - hour) / 2), 0, 1);
+      fill.intensity = 1.05 + daylight * 1.2;
+      sunlight.intensity = 0.49 + daylight * 1.86;
+    },
+    view(mode: 'front' | 'top') {
+      const view = mode === 'front' ? Math.PI / 2 : 0.001;
+      const distance = controls.getDistance();
+      camera.position.copy(controls.target).add(new Vector3().setFromSpherical(new Spherical(distance, view, 0)));
+      controls.update();
+    },
+    async setIsland(uri: string) {
+      const request = ++islandRequest;
+      const { scene: model } = await LOADER.loadAsync(uri);
+      if (disposed || request !== islandRequest) { disposeSceneObjects(model); return false; }
+      if (island) { scene.remove(island); disposeSceneObjects(island); }
+      island = model;
+      scene.add(island);
+      return true;
+    },
+    setActors(list: readonly DigifarmActor[]) {
+      const ids = new Set(list.map((actor) => actor.id));
+      for (const [id, actor] of actors) {
+        if (!ids.has(id)) { removeActor(actor); actors.delete(id); }
+      }
+      for (const input of list) {
+        const existing = actors.get(input.id);
+        if (existing?.input.asset === input.asset) { existing.input = input; continue; }
+        if (existing) removeActor(existing);
+        const pending: Actor = { input, walking: false, phase: 0, legs: [] };
+        actors.set(input.id, pending);
+        void LOADER.loadAsync(assetUri(input.asset)).then((model) => {
+          if (disposed || actors.get(input.id) !== pending) { disposeSceneObjects(model.scene); return; }
+          try {
+            const actor = makeActor(pending.input, model);
+            actors.set(input.id, actor);
+            if (actor.group) scene.add(actor.group);
+          } catch { disposeSceneObjects(model.scene); }
+        }).catch(() => { if (actors.get(input.id) === pending) actors.delete(input.id); });
+      }
+    },
+    setNests(asset: number, eggs: readonly DigifarmEgg[], house: DigifarmDecorationPlacement | undefined) {
+      const request = ++nestRequest;
+      disposeSceneObjects(nests);
+      nests.clear();
+      if (!house || !eggs.length) return;
+      const yaw = -(house.rotation ?? 0) * Math.PI / 180;
+      const origin = islandXZ(house.x, house.y);
+
+      eggs.slice(0, 5).forEach((egg, idx) => {
+        void Promise.allSettled([LOADER.loadAsync(assetUri(asset)), LOADER.loadAsync(assetUri(egg.asset))]).then(([incubator, digitama]) => {
+          if (incubator.status !== 'fulfilled' || digitama.status !== 'fulfilled' || disposed || request !== nestRequest) {
+            if (incubator.status === 'fulfilled') disposeSceneObjects(incubator.value.scene);
+            if (digitama.status === 'fulfilled') disposeSceneObjects(digitama.value.scene);
+            return;
+          }
+          try {
+            const height = 0.122;
+            const houseOffset = inFrontOfHouse(yaw, idx, Math.min(eggs.length, 5));
+            const shell = mountOnGround(incubator.value.scene, height);
+            const inside = mountOnGround(digitama.value.scene, 0.052);
+            const group = new Group();
+            inside.position.y = height * 0.24;
+            // Render the transparent cover after the opaque egg so the egg remains inside the glass.
+            incubator.value.scene.traverse((object) => {
+              const surface = (object as { material?: Material }).material;
+              if (surface?.transparent) { surface.depthWrite = false; object.renderOrder = 2; }
+            });
+            group.add(shell, inside);
+            group.position.set(origin.x + houseOffset.x, FARM_SURFACE, origin.z + houseOffset.z);
+            group.rotation.y = yaw;
+            nests.add(group);
+          } catch {
+            disposeSceneObjects(incubator.value.scene);
+            disposeSceneObjects(digitama.value.scene);
+          }
+        });
+      });
+    },
+    dispose() {
+      disposed = true;
+      renderer.setAnimationLoop(null);
+      controls.dispose();
+      actors.forEach(removeActor);
+      actors.clear();
+      disposeSceneObjects(scene);
+      canvas.removeEventListener('webglcontextlost', onContextLost);
+      renderer.dispose();
+    },
+  };
+}

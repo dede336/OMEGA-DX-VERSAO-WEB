@@ -22,6 +22,9 @@ export const BANCO_AUTO_ORBIT_LIMIT = 'auto auto 130%';
 // Median silhouette height and maximum reach from the frame center,
 // measured in the Banco camera with its field of view fixed.
 const MODEL_MEASUREMENTS = new Map<string, readonly [number, number, number]>([
+  ['cherubimonx', [69, 32, 37]],
+  ['conomon', [38, 24, 23]],
+  ['evilcherubimonx', [75, 29, 41]],
   ['armadillomon', [52, 41, 37]],
   ['armageddemon', [50, 36, 33]],
   ['bancholeomon', [71, 27, 39]],

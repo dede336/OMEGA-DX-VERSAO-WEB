@@ -34,11 +34,17 @@ const EGG_MODELS: Record<string, number> = {
   WIND: require('../assets/models/eggs/egg_wind.glb'),
 };
 
+function isSpecialEgg(characterId: string, element: string, characterName: string) {
+  return characterId === 'specialDigitama' || element === 'SPECIAL' || characterName.toLowerCase() === 'digitama especial';
+}
+
+export function getEggModelAsset(characterId: string, element: string) {
+  return EGG_MODELS[isSpecialEgg(characterId, element, getCharacter(characterId)?.name ?? '') ? 'SPECIAL' : element] ?? EGG_MODELS.NULL;
+}
+
 export function AnimatedEgg({ characterId, element, size }: { characterId: string; element: string; size: number }) {
   const characterName = getCharacter(characterId)?.name ?? '';
-  const isSpecial = characterId === 'specialDigitama'
-    || element === 'SPECIAL'
-    || characterName.toLowerCase() === 'digitama especial';
+  const isSpecial = isSpecialEgg(characterId, element, characterName);
   const imgSource = isSpecial ? EGG_IMAGES.SPECIAL : (EGG_IMAGES[element] ?? EGG_IMAGES.NULL);
 
   const rockAnim = useRef(new Animated.Value(0)).current;
@@ -73,7 +79,7 @@ export function AnimatedEgg({ characterId, element, size }: { characterId: strin
   return (
     <Animated.View style={{ transform: [{ rotate }, { translateY }] }}>
       <StaticAssetModel
-        asset={EGG_MODELS[isSpecial ? 'SPECIAL' : element] ?? EGG_MODELS.NULL}
+        asset={getEggModelAsset(characterId, element)}
         name={characterName || 'Digitama'}
         size={size}
         fallback={<Image source={imgSource} style={{ width: size, height: size }} contentFit="contain" autoplay />}

@@ -1,5 +1,7 @@
 import type { DigifarmDecorationPlacement } from './DigifarmIsland';
 
+import { FARM_SURFACE, islandXZ } from './digifarmPosition';
+
 const HOUSE_SCALE = 0.5;
 
 const PALETTES: Record<string, readonly [string, string]> = {
@@ -43,10 +45,11 @@ export function createDigiFarmDecorationScene(template: ArrayBuffer, decorations
     if (mesh === undefined) continue;
     const halfYaw = -(decoration.rotation ?? 0) * Math.PI / 360;
     const scale = isHouse ? HOUSE_SCALE : 1;
+    const { x, z } = islandXZ(decoration.x, decoration.y);
     scene.nodes.push(model.nodes.length);
     model.nodes.push({
       mesh,
-      translation: [decoration.x * 0.56 - 0.28, -0.0021, decoration.y * 0.74 - 0.37],
+      translation: [x, FARM_SURFACE, z],
       rotation: [0, Math.sin(halfYaw), 0, Math.cos(halfYaw)],
       scale: [decoration.mirrored ? -scale : scale, scale, scale],
     });

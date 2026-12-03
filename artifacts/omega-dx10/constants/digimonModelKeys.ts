@@ -14,6 +14,10 @@ const IMPERIALDRAMON_FORMS = new Map([
 ]);
 
 const MODEL_ALIASES = new Map([
+  ['cherubimongoodx', 'cherubimonx'],
+  ['cherubimonvirtuex', 'cherubimonx'],
+  ['cherubimonevilx', 'evilcherubimonx'],
+  ['cherubimonvicex', 'evilcherubimonx'],
   ['armagemon', 'armageddemon'],
   ['beelzemonbm', 'beelzemonblastmode'],
   ['chaosdramon', 'chaosdromon'],

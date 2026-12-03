@@ -26,3 +26,7 @@ export interface StaticAssetModelProps {
 export function StaticAssetModel({ fallback }: StaticAssetModelProps) {
   return fallback;
 }
+
+export function getDigimonModelAsset(_characterId: string, _name: string): number | undefined {
+  return undefined;
+}
