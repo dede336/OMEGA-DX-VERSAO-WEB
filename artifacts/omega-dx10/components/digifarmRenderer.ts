@@ -26,6 +26,8 @@ type Actor = {
 const MIN_DISTANCE = 1.03;
 const MAX_DISTANCE = 3.8;
 const OVERVIEW_DISTANCE = 2.7;
+const INCUBATOR_HEIGHT = 0.058;
+const EGG_HEIGHT = INCUBATOR_HEIGHT * 0.42;
 const LOADER = new GLTFLoader();
 const assetUri = (id: number) => Asset.fromModule(id).uri;
 
@@ -129,6 +131,9 @@ export function createDigifarmRenderer(
   const sunlight = new DirectionalLight('#fff1db', 2.35);
   sunlight.position.set(-1.5, 3.2, 2.4);
   const nests = new Group();
+  const incubatedEggs: { pivot: Group; offset: number }[] = [];
+  let eggTime = 0;
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   scene.add(fill, sunlight, nests);
   let island: Group | undefined;
   let islandRequest = 0;
@@ -157,6 +162,17 @@ export function createDigifarmRenderer(
     frameTime = time;
     controls.update();
     actors.forEach((actor) => updateActor(actor, dt));
+    eggTime += dt;
+    for (const { pivot, offset } of incubatedEggs) {
+      const phase = (eggTime + offset) % 3.2;
+      const rocking = !reducedMotion.matches && phase < 1.55;
+      const envelope = rocking ? Math.sin(Math.PI * phase / 1.55) : 0;
+      const sway = Math.sin(phase * 8.5) * envelope;
+      pivot.rotation.z = sway * 0.18;
+      pivot.rotation.x = sway * 0.07;
+      pivot.position.y = INCUBATOR_HEIGHT * 0.24 + EGG_HEIGHT * 0.5
+        + Math.abs(sway) * EGG_HEIGHT * 0.075;
+    }
     const distance = controls.getDistance();
     const zoomFade = MathUtils.smoothstep(distance, MIN_DISTANCE + 0.025, OVERVIEW_DISTANCE);
     // Project the top of the central platform at the current orbit, including top view.
@@ -214,6 +230,7 @@ export function createDigifarmRenderer(
       const request = ++nestRequest;
       disposeSceneObjects(nests);
       nests.clear();
+      incubatedEggs.length = 0;
       if (!house || !eggs.length) return;
       const yaw = -(house.rotation ?? 0) * Math.PI / 180;
       const origin = islandXZ(house.x, house.y);
@@ -226,21 +243,24 @@ export function createDigifarmRenderer(
             return;
           }
           try {
-            const height = 0.122;
             const houseOffset = inFrontOfHouse(yaw, idx, Math.min(eggs.length, 5));
-            const shell = mountOnGround(incubator.value.scene, height);
-            const inside = mountOnGround(digitama.value.scene, 0.052);
+            const shell = mountOnGround(incubator.value.scene, INCUBATOR_HEIGHT);
+            const inside = mountOnGround(digitama.value.scene, EGG_HEIGHT);
             const group = new Group();
-            inside.position.y = height * 0.24;
+            const eggPivot = new Group();
+            inside.position.y = -EGG_HEIGHT * 0.5;
+            eggPivot.position.y = INCUBATOR_HEIGHT * 0.24 + EGG_HEIGHT * 0.5;
+            eggPivot.add(inside);
             // Render the transparent cover after the opaque egg so the egg remains inside the glass.
             incubator.value.scene.traverse((object) => {
               const surface = (object as { material?: Material }).material;
               if (surface?.transparent) { surface.depthWrite = false; object.renderOrder = 2; }
             });
-            group.add(shell, inside);
+            group.add(shell, eggPivot);
             group.position.set(origin.x + houseOffset.x, FARM_SURFACE, origin.z + houseOffset.z);
             group.rotation.y = yaw;
             nests.add(group);
+            incubatedEggs.push({ pivot: eggPivot, offset: idx * 0.59 });
           } catch {
             disposeSceneObjects(incubator.value.scene);
             disposeSceneObjects(digitama.value.scene);

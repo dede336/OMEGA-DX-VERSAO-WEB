@@ -6,8 +6,8 @@ export function islandXZ(x: number, y: number) {
 
 export function inFrontOfHouse(yaw: number, slot: number, count: number) {
   const index = slot - (count - 1) / 2;
-  const lateral = index * 0.077;
-  const forward = 0.145 + (2 - Math.abs(index)) * 0.012;
+  const lateral = index * 0.039;
+  const forward = 0.105 + (2 - Math.abs(index)) * 0.007;
   const sin = Math.sin(yaw);
   const cos = Math.cos(yaw);
   return { x: lateral * cos + forward * sin, z: forward * cos - lateral * sin };
