@@ -1,4 +1,5 @@
-export interface DigifarmHousePlacement {
+export interface DigifarmDecorationPlacement {
+  type: string;
   x: number;
   y: number;
   mirrored?: boolean;
@@ -7,7 +8,7 @@ export interface DigifarmHousePlacement {
 
 export interface DigifarmIslandProps {
   size: number;
-  houses?: DigifarmHousePlacement[];
+  decorations?: DigifarmDecorationPlacement[];
   tamerId?: string | null;
   onError: () => void;
 }

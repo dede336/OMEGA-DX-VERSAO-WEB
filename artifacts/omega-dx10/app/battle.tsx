@@ -1,3 +1,4 @@
+import { FARM_DECOR_DROPS, FARM_DECOR_DROP_CHANCE, FARM_DECOR_MODELS } from '@/constants/farmDecor';
 import { getDisplayLocale } from '@/utils/displayLocalization';
 import { localizeText } from '@/utils/displayLocalization';
 import { Text, Alert } from '@/components/localization/LocalizedNative';
@@ -691,59 +692,16 @@ export default function BattleScreen() {
     if (Math.random() < 0.20) { gainPiece('piece_agulha', 1); recordDrop('piece_agulha', 1); addLog('🪡 Agulha Média!', '#8b5cf6'); }
     if (Math.random() < 0.20) { gainPiece('piece_linha', 1); recordDrop('piece_linha', 1); addLog('🧵 Linha Colorida!', '#06b6d4'); }
 
-    // ── Decoração drops — fases comuns (não boss, não daily) ─────────────────
-    if (!map?.isDaily && !(stage as any)?.isBoss) {
-      // Drops exclusivos por região:
-      // Árvore: Floresta dos Dados (10%) e Pradaria dos Tamers (10%).
-      // Flores Rosas: Floresta Encantada (10%) e Pradaria dos Tamers (10%).
-      // Pinheiro: Santuário de Gelo (10%).
-      const targetedDecorDrops: { id: string; name: string; emoji: string; color: string; chance: number }[] = [];
-      if (mapId === 'map_forest' || mapId === 'map_final_domain') {
-        targetedDecorDrops.push({ id: 'tree', name: 'Árvore', emoji: '🌳', color: '#16a34a', chance: 0.10 });
-      }
-      if (mapId === 'map_plant' || mapId === 'map_final_domain') {
-        targetedDecorDrops.push({ id: 'flower', name: 'Flores Rosas', emoji: '🌸', color: '#db2777', chance: 0.10 });
-      }
-      if (mapId === 'map_city') {
-        targetedDecorDrops.push({ id: 'tree_pine', name: 'Pinheiro', emoji: '🌲', color: '#15803d', chance: 0.10 });
-      }
-      for (const decor of targetedDecorDrops) {
-        if (Math.random() < decor.chance) {
-          gainFarmDecor(decor.id, 1);
-          const existing = drops.find((d) => d.id === decor.id);
-          if (existing) existing.amount += 1;
-          else drops.push({ id: decor.id, name: decor.name, amount: 1, color: decor.color, kind: 'deco' });
-          addLog(`${decor.emoji} ${decor.name} obtido! (10%)`, decor.color);
-        }
-      }
-
-      // Pool geral mantém as demais decorações. Árvore e Flores Rosas ficam fora
-      // daqui para respeitar os locais e taxas específicos definidos acima.
-      const DECO_DROP_POOL: { id: string; name: string; emoji: string; color: string }[] = [
-        { id: 'asfalto_curva1', name: 'Asfalto Curva',       emoji: '🛣️', color: '#64748b' },
-        { id: 'asfalto_curva2', name: 'Asfalto Curva 2',     emoji: '🛣️', color: '#64748b' },
-        { id: 'asfalto_curva3', name: 'Asfalto Curva 3',     emoji: '🛣️', color: '#64748b' },
-        { id: 'asfalto_curva4', name: 'Asfalto Curva 4',     emoji: '🛣️', color: '#64748b' },
-        { id: 'asfalto_h1',     name: 'Asfalto Horizontal',  emoji: '🛣️', color: '#64748b' },
-        { id: 'asfalto_h2',     name: 'Asfalto Horizontal 2',emoji: '🛣️', color: '#64748b' },
-        { id: 'asfalto_v1',     name: 'Asfalto Vertical',    emoji: '🛣️', color: '#64748b' },
-        { id: 'asfalto_v2',     name: 'Asfalto Vertical 2',  emoji: '🛣️', color: '#64748b' },
-        { id: 'asfalto_t',      name: 'Asfalto em T',        emoji: '🛣️', color: '#64748b' },
-        { id: 'tree_autumn',    name: 'Árvore Outono',        emoji: '🍂', color: '#b45309' },
-        { id: 'tree_oak',       name: 'Carvalho',             emoji: '🌳', color: '#166534' },
-        { id: 'fence',          name: 'Cerca',                emoji: '🪵', color: '#92400e' },
-        { id: 'fence_mirror',   name: 'Cerca Espelhada',      emoji: '🪵', color: '#92400e' },
-        { id: 'rock',           name: 'Pedras',               emoji: '🪨', color: '#78716c' },
-        { id: 'bush',           name: 'Arbustos',             emoji: '🌿', color: '#4d7c0f' },
-        { id: 'flower2',        name: 'Flores Amarelas',      emoji: '🌼', color: '#ca8a04' },
-      ];
-      if (Math.random() < 0.20) {
-        const picked = DECO_DROP_POOL[Math.floor(Math.random() * DECO_DROP_POOL.length)];
-        gainFarmDecor(picked.id, 1);
-        const existing = drops.find((d) => d.id === picked.id);
+    if (stage && !map?.isDaily && !stage.isBoss) {
+      const decoration = FARM_DECOR_DROPS[`${mapId}:${stageIndex}`];
+      if (decoration && Math.random() < FARM_DECOR_DROP_CHANCE) {
+        const { id, color } = decoration;
+        const { name } = FARM_DECOR_MODELS[id];
+        gainFarmDecor(id, 1);
+        const existing = drops.find((drop) => drop.id === id && drop.kind === 'deco');
         if (existing) existing.amount += 1;
-        else drops.push({ id: picked.id, name: picked.name, amount: 1, color: picked.color, kind: 'deco' });
-        addLog(`${picked.emoji} ${picked.name} obtido!`, picked.color);
+        else drops.push({ id, name, amount: 1, color, kind: 'deco' });
+        addLog(`${name} obtido!`, color);
       }
     }
 
@@ -2113,12 +2071,12 @@ export default function BattleScreen() {
           {won && droppedItems.length > 0 && (
             <View style={styles.dropsBox}>
               {droppedItems.map((drop) => {
-                const img = EQUIP_ITEM_IMAGES[drop.id];
+                const img = drop.kind === 'deco'
+                  ? FARM_DECOR_MODELS[drop.id as keyof typeof FARM_DECOR_MODELS]?.image
+                  : EQUIP_ITEM_IMAGES[drop.id];
                 return (
                   <View key={drop.id} style={[styles.dropChip, { borderColor: drop.color + '99', backgroundColor: drop.color + '18' }, battleBorderStyle]}>
-                    {drop.kind === 'deco' ? (
-                      <Text style={{ fontSize: 20 }}>🛣️</Text>
-                    ) : img ? (
+                    {img ? (
                       <Image source={img} style={styles.dropChipImg} resizeMode="contain" />
                     ) : (
                       <Feather name="package" size={22} color={drop.color} />

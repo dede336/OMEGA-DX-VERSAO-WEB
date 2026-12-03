@@ -1,4 +1,4 @@
-import type { DigifarmHousePlacement } from './DigifarmIsland';
+import type { DigifarmDecorationPlacement } from './DigifarmIsland';
 
 const HOUSE_SCALE = 0.5;
 
@@ -23,14 +23,10 @@ function linearColor(hex: string) {
   return [...rgb.map((v) => v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4), 1];
 }
 
-export function createDigiFarmHouseScene(template: ArrayBuffer, houses: DigifarmHousePlacement[], tamerId?: string | null) {
+export function createDigiFarmDecorationScene(template: ArrayBuffer, decorations: DigifarmDecorationPlacement[], tamerId?: string | null) {
   const source = new DataView(template);
   const jsonLength = source.getUint32(12, true);
   const model = JSON.parse(new TextDecoder().decode(new Uint8Array(template, 20, jsonLength))) as FarmModel;
-  // The asset includes the house mesh as a prototype outside the active scene.
-  const prototype = model.nodes.find((node) => node.name === 'Casa do domador');
-  if (prototype?.mesh === undefined) throw new Error('DigiFarm house mesh is missing');
-
   const [wall, roof] = PALETTES[tamerId ?? ''] ?? PALETTES.tamer_tai;
   for (const material of model.materials) {
     const color = material.name === 'Casa paredes' ? wall : material.name === 'Casa telhado' ? roof : undefined;
@@ -40,14 +36,19 @@ export function createDigiFarmHouseScene(template: ArrayBuffer, houses: Digifarm
   }
 
   const scene = model.scenes[model.scene];
-  for (const house of houses) {
-    const halfYaw = -(house.rotation ?? 0) * Math.PI / 360;
+  const prototypes = new Map(model.nodes.map((node) => [node.name, node.mesh]));
+  for (const decoration of decorations) {
+    const isHouse = decoration.type === 'house';
+    const mesh = prototypes.get(isHouse ? 'Casa do domador' : decoration.type);
+    if (mesh === undefined) continue;
+    const halfYaw = -(decoration.rotation ?? 0) * Math.PI / 360;
+    const scale = isHouse ? HOUSE_SCALE : 1;
     scene.nodes.push(model.nodes.length);
     model.nodes.push({
-      mesh: prototype.mesh,
-      translation: [house.x * 0.56 - 0.28, -0.0021, house.y * 0.74 - 0.37],
+      mesh,
+      translation: [decoration.x * 0.56 - 0.28, -0.0021, decoration.y * 0.74 - 0.37],
       rotation: [0, Math.sin(halfYaw), 0, Math.cos(halfYaw)],
-      scale: [house.mirrored ? -HOUSE_SCALE : HOUSE_SCALE, HOUSE_SCALE, HOUSE_SCALE],
+      scale: [decoration.mirrored ? -scale : scale, scale, scale],
     });
   }
 

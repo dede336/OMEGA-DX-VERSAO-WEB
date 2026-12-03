@@ -16,6 +16,7 @@ import { CharacterAvatar, AnimatedEgg } from '@/components/GameComponents';
 import { StaticAssetModel } from '@/components/IdleDigimonAvatar';
 import EvolutionAnimation from '@/components/EvolutionAnimation';
 import DigifarmIsland from '@/components/DigifarmIsland';
+import { FARM_DECOR_MODELS } from '@/constants/farmDecor';
 import ENERGY_PILL_IMAGE from '@/constants/energyPillImage';
 import { useLanguage } from '@/context/LanguageContext';
 import { isAsfalto, snapAsfalto, resolveAsfaltoMeta, AsfaltoMeta, ASFALTO_GRID } from '@/utils/asfaltoAutoConnect';
@@ -188,27 +189,6 @@ const DECO_CATALOG: Record<string, { name: string; image: any; displayW: number;
     image: require('../../assets/images/deco_asfalto_t.webp'),
     displayW: 48, displayH: 48, solidW: 0, solidH: 0, iso: true,
   },
-  // ── Árvores ─────────────────────────────────────────────────────────────────
-  tree: {
-    name: 'Árvore',
-    image: require('../../assets/images/deco_tree.webp'),
-    displayW: 110, displayH: 130, solidW: 65, solidH: 45,
-  },
-  tree_pine: {
-    name: 'Pinheiro',
-    image: require('../../assets/images/deco_tree_pine.png'),
-    displayW: 130, displayH: 190, solidW: 72, solidH: 45,
-  },
-  tree_autumn: {
-    name: 'Árvore Outono',
-    image: require('../../assets/images/deco_tree_autumn.webp'),
-    displayW: 120, displayH: 140, solidW: 65, solidH: 45,
-  },
-  tree_oak: {
-    name: 'Carvalho',
-    image: require('../../assets/images/deco_tree_oak.webp'),
-    displayW: 120, displayH: 150, solidW: 65, solidH: 45,
-  },
   // ── Cerca ───────────────────────────────────────────────────────────────────
   fence: {
     name: 'Cerca',
@@ -220,28 +200,12 @@ const DECO_CATALOG: Record<string, { name: string; image: any; displayW: number;
     image: require('../../assets/images/deco_fence.webp'),
     displayW: 80, displayH: 60, solidW: 70, solidH: 22, iso: true, mirror: true,
   },
-  // ── Pedras ──────────────────────────────────────────────────────────────────
-  rock: {
-    name: 'Pedras',
-    image: require('../../assets/images/deco_rock.webp'),
-    displayW: 88, displayH: 80, solidW: 72, solidH: 55,
-  },
   bush: {
     name: 'Arbustos',
     image: require('../../assets/images/deco_bush.webp'),
     displayW: 120, displayH: 65, solidW: 100, solidH: 35,
   },
-  // ── Flores ──────────────────────────────────────────────────────────────────
-  flower: {
-    name: 'Flores Rosas',
-    image: require('../../assets/images/deco_flower.webp'),
-    displayW: 46, displayH: 58, solidW: 34, solidH: 22,
-  },
-  flower2: {
-    name: 'Flores Amarelas',
-    image: require('../../assets/images/deco_flower2.webp'),
-    displayW: 110, displayH: 75, solidW: 90, solidH: 35,
-  },
+  ...FARM_DECOR_MODELS,
 };
 
 let _decoObstacles: { x1: number; y1: number; x2: number; y2: number }[] = [];
@@ -637,12 +601,15 @@ export default function DigifarmScreen() {
   }, [activeFarmSlots.join(',')]);
 
   // ── Solid obstacles: decorations + occupied incubator nests ───────────────
-  const islandHouses = useMemo(() => farmDecorations.filter((decoration) => decoration.type === 'house').map((house) => ({
-    x: clamp((house.x - 100) / (FARM_CANVAS_W - 200), 0, 1),
-    y: clamp((house.y - 100) / (FARM_CANVAS_H - 200), 0, 1),
-    mirrored: house.mirrored,
-    rotation: house.rotation,
-  })), [farmDecorations]);
+  const islandDecorations = useMemo(() => farmDecorations
+    .filter((decoration) => decoration.type === 'house' || Object.prototype.hasOwnProperty.call(FARM_DECOR_MODELS, decoration.type))
+    .map((decoration) => ({
+      type: decoration.type,
+      x: clamp((decoration.x - 100) / (FARM_CANVAS_W - 200), 0, 1),
+      y: clamp((decoration.y - 100) / (FARM_CANVAS_H - 200), 0, 1),
+      mirrored: decoration.mirrored,
+      rotation: decoration.rotation,
+    })), [farmDecorations]);
   const placedHouse = farmDecorations.find((d) => d.type === 'house');
   const houseAnchor = placedHouse ? { x: placedHouse.x, y: placedHouse.y } : { x: 760, y: 405 };
   const nestPositions = NEST_OFFSETS.map((off) => ({ x: houseAnchor.x + off.x, y: houseAnchor.y + off.y }));
@@ -1198,7 +1165,7 @@ export default function DigifarmScreen() {
         {/* ── Wrapper: mapa + slots + moldura ─────────────────────────── */}
         <View style={{ position: 'relative', width: viewW, minHeight: frameH + 330 }}>
 
-        {showIsland ? <DigifarmIsland size={viewW} onError={onIslandError} houses={islandHouses} tamerId={tamerId} /> : (
+        {showIsland ? <DigifarmIsland size={viewW} onError={onIslandError} decorations={islandDecorations} tamerId={tamerId} /> : (
         <View
           ref={farmViewRef}
           style={[

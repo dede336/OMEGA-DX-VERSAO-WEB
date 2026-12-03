@@ -2,12 +2,12 @@ import { Asset } from 'expo-asset';
 import { createElement, useEffect, useRef, useState } from 'react';
 import { useLanguage } from '@/context/LanguageContext';
 import type { DigifarmIslandProps } from './DigifarmIsland';
-import { createDigiFarmHouseScene } from './digifarmHouseScene';
+import { createDigiFarmDecorationScene } from './digifarmDecorationScene';
 
 const ISLAND = require('../assets/models/digifarm/digifarm-island.glb');
-const ISLAND_WITH_HOUSE = require('../assets/models/digifarm/digifarm-with-house.glb');
+const ISLAND_WITH_DECORATIONS = require('../assets/models/digifarm/digifarm-decorations.glb');
 
-export default function DigifarmIsland({ size, onError, houses, tamerId }: DigifarmIslandProps) {
+export default function DigifarmIsland({ size, onError, decorations, tamerId }: DigifarmIslandProps) {
   const { t } = useLanguage();
   const viewer = useRef<HTMLElement>(null);
   const [registered, setRegistered] = useState(false);
@@ -30,13 +30,13 @@ export default function DigifarmIsland({ size, onError, houses, tamerId }: Digif
     element.addEventListener('error', onError);
     let objectUrl: string | undefined;
     const controller = new AbortController();
-    if (houses?.length) {
-      const uri = Asset.fromModule(ISLAND_WITH_HOUSE).uri;
+    if (decorations?.length) {
+      const uri = Asset.fromModule(ISLAND_WITH_DECORATIONS).uri;
       void fetch(uri, { signal: controller.signal }).then(async (response) => {
-        if (!response.ok) throw new Error('DigiFarm house asset could not be loaded');
+        if (!response.ok) throw new Error('DigiFarm decoration asset could not be loaded');
         const data = await response.arrayBuffer();
         if (controller.signal.aborted) return;
-        objectUrl = URL.createObjectURL(createDigiFarmHouseScene(data, houses, tamerId));
+        objectUrl = URL.createObjectURL(createDigiFarmDecorationScene(data, decorations, tamerId));
         element.setAttribute('src', objectUrl);
       }).catch(() => {
         if (!controller.signal.aborted) element.setAttribute('src', Asset.fromModule(ISLAND).uri);
@@ -50,7 +50,7 @@ export default function DigifarmIsland({ size, onError, houses, tamerId }: Digif
       element.removeEventListener('load', ready);
       element.removeEventListener('error', onError);
     };
-  }, [registered, onError, houses, tamerId]);
+  }, [registered, onError, decorations, tamerId]);
 
   return (
     <div style={{ position: 'relative', width: size, height: size, background: 'radial-gradient(ellipse at 50% 72%, #226164 0%, #153845 45%, #0b1728 88%)' }}>
