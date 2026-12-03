@@ -7,8 +7,13 @@ import { createDigiFarmDecorationScene } from './digifarmDecorationScene';
 const ISLAND = require('../assets/models/digifarm/digifarm-island.glb');
 const ISLAND_WITH_DECORATIONS = require('../assets/models/digifarm/digifarm-decorations.glb');
 
+const SUN = require('../assets/images/farm-sky/sol.webp');
+const CLOUD = require('../assets/images/farm-sky/nuvem.webp');
+
 const CAMERA_DISTANCE = '95%';
+const DAWN_SKY = 'linear-gradient(180deg, #7469a5 0%, #c3a1c6 40%, #ffc597 75%, #ffebbd 100%)';
 const DAY_SKY = 'linear-gradient(180deg, #68b9ec 0%, #bce8ff 67%, #edf9ff 100%)';
+const DUSK_SKY = 'linear-gradient(180deg, #442f68 0%, #9b5685 38%, #f79569 76%, #ffca83 100%)';
 const NIGHT_SKY = [
   ...Array.from({ length: 42 }, (_, index) => {
     const x = (index * 73 + 19) % 197 / 2;
@@ -20,7 +25,15 @@ const NIGHT_SKY = [
   'linear-gradient(180deg, #081325 0%, #142b45 66%, #223e56 100%)',
 ].join(', ');
 
-export default function DigifarmIsland({ size, isNight, onError, decorations, tamerId }: DigifarmIslandProps) {
+export default function DigifarmIsland({ size, farmHour, onError, decorations, tamerId }: DigifarmIslandProps) {
+  const isNight = farmHour < 5 || farmHour >= 20;
+  const isDawn = farmHour >= 5 && farmHour < 6;
+  const isDusk = farmHour >= 19 && farmHour < 20;
+  const sky = isNight ? NIGHT_SKY : isDawn ? DAWN_SKY : isDusk ? DUSK_SKY : DAY_SKY;
+  const sunlight = Math.max(0, Math.min(1, (farmHour - 5) / 15));
+  const sunLeft = 13 + sunlight * 74;
+  const sunTop = 34 - Math.sin(Math.PI * sunlight) * 24;
+  const cloud = Asset.fromModule(CLOUD).uri;
   const { t } = useLanguage();
   const viewer = useRef<HTMLElement>(null);
   const [registered, setRegistered] = useState(false);
@@ -66,7 +79,23 @@ export default function DigifarmIsland({ size, isNight, onError, decorations, ta
   }, [registered, onError, decorations, tamerId]);
 
   return (
-    <div style={{ position: 'relative', width: size, height: size, background: isNight ? NIGHT_SKY : DAY_SKY }}>
+    <div style={{ position: 'relative', width: size, height: size, overflow: 'hidden', background: sky }}>
+      <div aria-hidden="true" style={{ position: 'absolute', inset: 0, pointerEvents: 'none' }}>
+        {!isNight && (
+          <img src={Asset.fromModule(SUN).uri} alt="" draggable={false} style={{
+            position: 'absolute', width: '22%', left: `${sunLeft}%`, top: `${sunTop}%`,
+            transform: 'translate(-50%, -50%)', filter: isDusk ? 'saturate(1.16)' : undefined,
+          }} />
+        )}
+        <img src={cloud} alt="" draggable={false} style={{
+          position: 'absolute', width: '29%', top: '15%', left: '9%', opacity: isNight ? 0.20 : 0.85,
+          filter: isNight ? 'brightness(.68) sepia(.15) hue-rotate(175deg)' : isDusk ? 'sepia(.37)' : undefined,
+        }} />
+        <img src={cloud} alt="" draggable={false} style={{
+          position: 'absolute', width: '23%', top: '8%', right: '8%', transform: 'scaleX(-1)',
+          opacity: isNight ? 0.15 : 0.65, filter: isNight ? 'brightness(.65)' : undefined,
+        }} />
+      </div>
       {registered && createElement('model-viewer', {
         ref: viewer,
         alt: 'DigiFarm',
@@ -82,7 +111,7 @@ export default function DigifarmIsland({ size, isNight, onError, decorations, ta
         'max-field-of-view': '37deg',
         'field-of-view': '34deg',
         'tone-mapping': 'aces',
-        exposure: isNight ? '0.80' : '0.90',
+        exposure: isNight ? '0.80' : isDusk || isDawn ? '0.86' : '0.90',
         style: {
           position: 'absolute', inset: 0, width: '100%', height: '100%',
           cursor: loaded ? 'grab' : 'wait', touchAction: 'none',

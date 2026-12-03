@@ -8,7 +8,7 @@ export interface DigifarmDecorationPlacement {
 
 export interface DigifarmIslandProps {
   size: number;
-  isNight: boolean;
+  farmHour: number;
   decorations?: DigifarmDecorationPlacement[];
   tamerId?: string | null;
   onError: () => void;

@@ -466,26 +466,27 @@ export default function DigifarmScreen() {
     drift: 10 + ((i * 23) % 36),
     op: parseFloat((0.72 + ((i * 17) % 28) / 100).toFixed(2)),
   })), []);
+  const farmHour = farmTime.getHours() + farmTime.getMinutes() / 60;
   const sunParams = useMemo(() => {
-    const h = farmTime.getHours() + farmTime.getMinutes() / 60;
-    if (h < 5 || h >= 20) return { ox: 0, oy: 3, op: 0.12, night: true };
-    if (h < 6) { const t = h - 5; return { ox: -16 * (1 - t), oy: 4, op: 0.14 + t * 0.06, night: false }; }
-    if (h >= 19) { const t = h - 19; return { ox: 16 * t, oy: 4, op: 0.2 - t * 0.07, night: false }; }
+    const h = farmHour;
+    if (h < 5 || h >= 20) return { ox: 0, oy: 3, op: 0.12 };
+    if (h < 6) { const t = h - 5; return { ox: -16 * (1 - t), oy: 4, op: 0.14 + t * 0.06 }; }
+    if (h >= 19) { const t = h - 19; return { ox: 16 * t, oy: 4, op: 0.2 - t * 0.07 }; }
     const t = (h - 6) / 6;
     const elev = Math.sin(Math.PI * t / 2);
     const len = 26 * (1 - elev * 0.82);
     const ang = (t - 1) * (Math.PI / 2);
-    return { ox: Math.sin(ang) * len * 0.6, oy: len * 0.22 + 2, op: 0.2 + elev * 0.15, night: false };
-  }, [farmTime]);
+    return { ox: Math.sin(ang) * len * 0.6, oy: len * 0.22 + 2, op: 0.2 + elev * 0.15 };
+  }, [farmHour]);
   const skyTint = useMemo(() => {
-    const h = farmTime.getHours() + farmTime.getMinutes() / 60;
+    const h = farmHour;
     if (h >= 9 && h < 17) return null;
     if (h >= 6 && h < 9) { const t = (h - 6) / 3; return `rgba(255,110,30,${((1 - t) * 0.3).toFixed(2)})`; }
     if (h >= 17 && h < 19) { const t = (h - 17) / 2; return `rgba(255,70,10,${(t * 0.32).toFixed(2)})`; }
     if (h >= 19 && h < 20) { const t = h - 19; return `rgba(${Math.round(70 * (1 - t))},8,55,${(0.32 + t * 0.24).toFixed(2)})`; }
     if (h >= 5 && h < 6) { const t = h - 5; return `rgba(28,4,52,${(0.56 - t * 0.27).toFixed(2)})`; }
     return 'rgba(4,0,28,0.58)';
-  }, [farmTime]);
+  }, [farmHour]);
   const weatherIcon = weather === 'rain' ? '🌧' : weather === 'snow' ? '❄️' : (skyTint ? '🌅' : '☀️');
   const timeLabel = `${String(farmTime.getHours()).padStart(2, '0')}:${String(farmTime.getMinutes()).padStart(2, '0')}`;
 
@@ -1165,7 +1166,7 @@ export default function DigifarmScreen() {
         {/* ── Wrapper: mapa + slots + moldura ─────────────────────────── */}
         <View style={{ position: 'relative', width: viewW, minHeight: frameH + 330 }}>
 
-        {showIsland ? <DigifarmIsland size={viewW} isNight={sunParams.night} onError={onIslandError} decorations={islandDecorations} tamerId={tamerId} /> : (
+        {showIsland ? <DigifarmIsland size={viewW} farmHour={farmHour} onError={onIslandError} decorations={islandDecorations} tamerId={tamerId} /> : (
         <View
           ref={farmViewRef}
           style={[
