@@ -1165,7 +1165,7 @@ export default function DigifarmScreen() {
         {/* ── Wrapper: mapa + slots + moldura ─────────────────────────── */}
         <View style={{ position: 'relative', width: viewW, minHeight: frameH + 330 }}>
 
-        {showIsland ? <DigifarmIsland size={viewW} onError={onIslandError} decorations={islandDecorations} tamerId={tamerId} /> : (
+        {showIsland ? <DigifarmIsland size={viewW} isNight={sunParams.night} onError={onIslandError} decorations={islandDecorations} tamerId={tamerId} /> : (
         <View
           ref={farmViewRef}
           style={[

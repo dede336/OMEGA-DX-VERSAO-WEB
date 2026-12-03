@@ -7,7 +7,20 @@ import { createDigiFarmDecorationScene } from './digifarmDecorationScene';
 const ISLAND = require('../assets/models/digifarm/digifarm-island.glb');
 const ISLAND_WITH_DECORATIONS = require('../assets/models/digifarm/digifarm-decorations.glb');
 
-export default function DigifarmIsland({ size, onError, decorations, tamerId }: DigifarmIslandProps) {
+const CAMERA_DISTANCE = '95%';
+const DAY_SKY = 'linear-gradient(180deg, #68b9ec 0%, #bce8ff 67%, #edf9ff 100%)';
+const NIGHT_SKY = [
+  ...Array.from({ length: 42 }, (_, index) => {
+    const x = (index * 73 + 19) % 197 / 2;
+    const y = (index * index * 31 + index * 17 + 8) % 193 / 2;
+    const radius = index % 7 === 0 ? 1.25 : 0.72;
+    const opacity = index % 4 === 0 ? 0.95 : 0.64;
+    return `radial-gradient(circle at ${x}% ${y}%, rgba(226, 243, 255, ${opacity}) ${radius}px, transparent ${radius + 0.65}px)`;
+  }),
+  'linear-gradient(180deg, #081325 0%, #142b45 66%, #223e56 100%)',
+].join(', ');
+
+export default function DigifarmIsland({ size, isNight, onError, decorations, tamerId }: DigifarmIslandProps) {
   const { t } = useLanguage();
   const viewer = useRef<HTMLElement>(null);
   const [registered, setRegistered] = useState(false);
@@ -53,7 +66,7 @@ export default function DigifarmIsland({ size, onError, decorations, tamerId }: 
   }, [registered, onError, decorations, tamerId]);
 
   return (
-    <div style={{ position: 'relative', width: size, height: size, background: 'radial-gradient(ellipse at 50% 72%, #226164 0%, #153845 45%, #0b1728 88%)' }}>
+    <div style={{ position: 'relative', width: size, height: size, background: isNight ? NIGHT_SKY : DAY_SKY }}>
       {registered && createElement('model-viewer', {
         ref: viewer,
         alt: 'DigiFarm',
@@ -62,14 +75,14 @@ export default function DigifarmIsland({ size, onError, decorations, tamerId }: 
         'touch-action': 'none',
         'interaction-prompt': 'none',
         'camera-target': '0m 0m 0m',
-        'camera-orbit': '28deg 51deg auto',
+        'camera-orbit': `28deg 51deg ${CAMERA_DISTANCE}`,
         'min-camera-orbit': 'auto 0deg auto',
         'max-camera-orbit': 'auto 90deg auto',
         'min-field-of-view': '19deg',
         'max-field-of-view': '37deg',
         'field-of-view': '34deg',
         'tone-mapping': 'aces',
-        exposure: '0.90',
+        exposure: isNight ? '0.80' : '0.90',
         style: {
           position: 'absolute', inset: 0, width: '100%', height: '100%',
           cursor: loaded ? 'grab' : 'wait', touchAction: 'none',
@@ -82,7 +95,7 @@ export default function DigifarmIsland({ size, onError, decorations, tamerId }: 
             <button
               key={view}
               type="button"
-              onClick={() => viewer.current?.setAttribute('camera-orbit', view === 'front' ? '0deg 90deg auto' : '0deg 0deg auto')}
+              onClick={() => viewer.current?.setAttribute('camera-orbit', view === 'front' ? `0deg 90deg ${CAMERA_DISTANCE}` : `0deg 0deg ${CAMERA_DISTANCE}`)}
               style={{ color: '#e2f7df', background: '#102c37', border: '1px solid #587f77', borderRadius: 5, padding: '6px 9px', cursor: 'pointer', fontSize: 11 }}
             >
               {t(view === 'front' ? 'farm.frontView' : 'farm.topView')}
