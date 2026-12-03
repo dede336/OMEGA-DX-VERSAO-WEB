@@ -2,10 +2,12 @@ import { Asset } from 'expo-asset';
 import { createElement, useEffect, useRef, useState } from 'react';
 import { useLanguage } from '@/context/LanguageContext';
 import type { DigifarmIslandProps } from './DigifarmIsland';
+import { createDigiFarmHouseScene } from './digifarmHouseScene';
 
 const ISLAND = require('../assets/models/digifarm/digifarm-island.glb');
+const ISLAND_WITH_HOUSE = require('../assets/models/digifarm/digifarm-with-house.glb');
 
-export default function DigifarmIsland({ size, onError }: DigifarmIslandProps) {
+export default function DigifarmIsland({ size, onError, houses, tamerId }: DigifarmIslandProps) {
   const { t } = useLanguage();
   const viewer = useRef<HTMLElement>(null);
   const [registered, setRegistered] = useState(false);
@@ -26,12 +28,29 @@ export default function DigifarmIsland({ size, onError }: DigifarmIslandProps) {
     const ready = () => setLoaded(true);
     element.addEventListener('load', ready);
     element.addEventListener('error', onError);
-    element.setAttribute('src', Asset.fromModule(ISLAND).uri);
+    let objectUrl: string | undefined;
+    const controller = new AbortController();
+    if (houses?.length) {
+      const uri = Asset.fromModule(ISLAND_WITH_HOUSE).uri;
+      void fetch(uri, { signal: controller.signal }).then(async (response) => {
+        if (!response.ok) throw new Error('DigiFarm house asset could not be loaded');
+        const data = await response.arrayBuffer();
+        if (controller.signal.aborted) return;
+        objectUrl = URL.createObjectURL(createDigiFarmHouseScene(data, houses, tamerId));
+        element.setAttribute('src', objectUrl);
+      }).catch(() => {
+        if (!controller.signal.aborted) element.setAttribute('src', Asset.fromModule(ISLAND).uri);
+      });
+    } else {
+      element.setAttribute('src', Asset.fromModule(ISLAND).uri);
+    }
     return () => {
+      controller.abort();
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
       element.removeEventListener('load', ready);
       element.removeEventListener('error', onError);
     };
-  }, [registered, onError]);
+  }, [registered, onError, houses, tamerId]);
 
   return (
     <div style={{ position: 'relative', width: size, height: size, background: 'radial-gradient(ellipse at 50% 72%, #226164 0%, #153845 45%, #0b1728 88%)' }}>

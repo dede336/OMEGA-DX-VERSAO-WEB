@@ -637,6 +637,12 @@ export default function DigifarmScreen() {
   }, [activeFarmSlots.join(',')]);
 
   // ── Solid obstacles: decorations + occupied incubator nests ───────────────
+  const islandHouses = useMemo(() => farmDecorations.filter((decoration) => decoration.type === 'house').map((house) => ({
+    x: clamp((house.x - 100) / (FARM_CANVAS_W - 200), 0, 1),
+    y: clamp((house.y - 100) / (FARM_CANVAS_H - 200), 0, 1),
+    mirrored: house.mirrored,
+    rotation: house.rotation,
+  })), [farmDecorations]);
   const placedHouse = farmDecorations.find((d) => d.type === 'house');
   const houseAnchor = placedHouse ? { x: placedHouse.x, y: placedHouse.y } : { x: 760, y: 405 };
   const nestPositions = NEST_OFFSETS.map((off) => ({ x: houseAnchor.x + off.x, y: houseAnchor.y + off.y }));
@@ -1192,7 +1198,7 @@ export default function DigifarmScreen() {
         {/* ── Wrapper: mapa + slots + moldura ─────────────────────────── */}
         <View style={{ position: 'relative', width: viewW, minHeight: frameH + 330 }}>
 
-        {showIsland ? <DigifarmIsland size={viewW} onError={onIslandError} /> : (
+        {showIsland ? <DigifarmIsland size={viewW} onError={onIslandError} houses={islandHouses} tamerId={tamerId} /> : (
         <View
           ref={farmViewRef}
           style={[
