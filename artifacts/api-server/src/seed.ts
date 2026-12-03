@@ -562,6 +562,29 @@ export async function seedCustomDigimons(): Promise<void> {
     await upsertDigimon(byName, "Jorogumon", { name: "Jorogumon", attribute: "DA", rarity: "CHAMPION", element: "NULL", hp: 156, mp: 158, atk: 101, def: 101, spt: 96, spd: 96, description: "Digimon do universo digital.", attackName: "Ataque Digital", attackElement: "NULL", spiritName: "Espírito Digital", spiritElement: "NULL", isBaseForm: false, scannable: false, isFusion: false, ...noImg });
     await upsertDigimon(byName, "Jumbogamemon", { name: "Jumbogamemon", attribute: "DA", rarity: "MEGA", element: "NULL", hp: 160, mp: 154, atk: 99, def: 96, spt: 85, spd: 87, description: "Digimon do universo digital.", attackName: "Ataque Digital", attackElement: "NULL", spiritName: "Espírito Digital", spiritElement: "NULL", isBaseForm: false, scannable: false, isFusion: false, ...noImg });
     await upsertDigimon(byName, "Junomon", { name: "Junomon", attribute: "DA", rarity: "MEGA", element: "NULL", hp: 158, mp: 155, atk: 98, def: 104, spt: 93, spd: 91, description: "Digimon do universo digital.", attackName: "Ataque Digital", attackElement: "NULL", spiritName: "Espírito Digital", spiritElement: "NULL", isBaseForm: false, scannable: false, isFusion: false, ...noImg });
+    await upsertDigimon(byName, "Junomon Hysteric Mode", {
+      name: "Junomon Hysteric Mode",
+      attribute: "DA",
+      rarity: "BURST",
+      element: "NULL",
+      hp: 350,
+      mp: 340,
+      atk: 230,
+      def: 225,
+      spt: 215,
+      spd: 210,
+      description: "Forma Burst de Junomon.",
+      attackName: "Ataque Digital",
+      attackElement: "NULL",
+      spiritName: "Espírito Digital",
+      spiritElement: "NULL",
+      isBaseForm: false,
+      scannable: false,
+      isFusion: false,
+      evolvesFromId: `custom_${byName["Junomon"]}`,
+      requiredLevel: 68,
+      ...noImg,
+    }, true);
     await upsertDigimon(byName, "Jupitermon", { name: "Jupitermon", attribute: "DA", rarity: "CHAMPION", element: "NULL", hp: 150, mp: 159, atk: 104, def: 95, spt: 95, spd: 88, description: "Digimon do universo digital.", attackName: "Ataque Digital", attackElement: "NULL", spiritName: "Espírito Digital", spiritElement: "NULL", isBaseForm: false, scannable: false, isFusion: false, ...noImg });
     await upsertDigimon(byName, "Jyagamon", { name: "Jyagamon", attribute: "DA", rarity: "CHAMPION", element: "NULL", hp: 166, mp: 155, atk: 108, def: 91, spt: 89, spd: 86, description: "Digimon do universo digital.", attackName: "Ataque Digital", attackElement: "NULL", spiritName: "Espírito Digital", spiritElement: "NULL", isBaseForm: false, scannable: false, isFusion: false, ...noImg });
     await upsertDigimon(byName, "KabuMon", { name: "KabuMon", attribute: "DA", rarity: "CHAMPION", element: "NULL", hp: 157, mp: 142, atk: 99, def: 90, spt: 95, spd: 86, description: "Digimon do universo digital.", attackName: "Ataque Digital", attackElement: "NULL", spiritName: "Espírito Digital", spiritElement: "NULL", isBaseForm: false, scannable: false, isFusion: false, ...noImg });
