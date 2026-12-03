@@ -1,5 +1,7 @@
 import type { DigifarmHousePlacement } from './DigifarmIsland';
 
+const HOUSE_SCALE = 0.5;
+
 const PALETTES: Record<string, readonly [string, string]> = {
   tamer_tai: ['ffc16d', 'a54820'],
   tamer_matt: ['8dd5ff', '23568e'],
@@ -45,7 +47,7 @@ export function createDigiFarmHouseScene(template: ArrayBuffer, houses: Digifarm
       mesh: prototype.mesh,
       translation: [house.x * 0.56 - 0.28, -0.0021, house.y * 0.74 - 0.37],
       rotation: [0, Math.sin(halfYaw), 0, Math.cos(halfYaw)],
-      scale: [house.mirrored ? -1 : 1, 1, 1],
+      scale: [house.mirrored ? -HOUSE_SCALE : HOUSE_SCALE, HOUSE_SCALE, HOUSE_SCALE],
     });
   }
 
