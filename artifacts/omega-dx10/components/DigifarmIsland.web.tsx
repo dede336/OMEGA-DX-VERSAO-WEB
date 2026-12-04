@@ -1,6 +1,6 @@
 import { Asset } from 'expo-asset';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import type { CSSProperties, PointerEvent } from 'react';
+import type { PointerEvent } from 'react';
 import { useLanguage } from '@/context/LanguageContext';
 import type { DigifarmIslandProps } from './DigifarmIsland';
 import { createDigiFarmDecorationScene } from './digifarmDecorationScene';
@@ -10,8 +10,6 @@ import { hasDecorationModel, loadFarmDecorations } from './digifarmAssets.web';
 const ISLAND = require('../assets/models/digifarm/digifarm-island.glb');
 
 
-const SUN = require('../assets/images/farm-sky/sol.webp');
-const CLOUD = require('../assets/images/farm-sky/nuvem.webp');
 
 
 const DAWN_SKY = 'linear-gradient(180deg, #7469a5 0%, #c3a1c6 40%, #ffc597 75%, #ffebbd 100%)';
@@ -28,13 +26,6 @@ const NIGHT_SKY = [
   'linear-gradient(180deg, #081325 0%, #142b45 66%, #223e56 100%)',
 ].join(', ');
 
-const CLOUD_LAYOUT = [
-  [8, 28, 22, 0.56, 115], [39, 73, 17, 0.45, 139], [70, 10, 28, 0.62, 150],
-  [92, 56, 19, 0.57, 125], [24, 89, 17, 0.41, 145], [56, 43, 23, 0.50, 134],
-  [79, 77, 16, 0.35, 162], [13, 53, 16, 0.41, 158], [47, 12, 15, 0.38, 172],
-  [96, 92, 20, 0.46, 153], [65, 64, 23, 0.48, 159], [30, 36, 24, 0.49, 167],
-  [3, 81, 22, 0.46, 176],
-] as const;
 const OVERCAST = 'linear-gradient(180deg, #566679 0%, #8296a6 68%, #c6d4d8 100%)';
 const NIGHT_OVERCAST = 'linear-gradient(180deg, #172436 0%, #3b4d61 100%)';
 
@@ -49,11 +40,8 @@ export default function DigifarmIsland({
   const sunlight = Math.max(0, Math.min(1, (farmHour - 5) / 15));
   const sunLeft = 13 + sunlight * 74;
   const sunTop = 34 - Math.sin(Math.PI * sunlight) * 24;
-  const cloudCount = (isNight ? 3 : isDawn ? 5 : isDusk ? 7 : farmHour < 12 ? 8 : 10) + (storm ? 3 : weather === 'snow' ? 2 : 0);
-  const cloud = Asset.fromModule(CLOUD).uri;
   const { t } = useLanguage();
   const canvas = useRef<HTMLCanvasElement>(null);
-  const cloudLayer = useRef<HTMLDivElement>(null);
   const [scene, setScene] = useState<ReturnType<typeof createDigifarmRenderer> | null>(null);
   const errorHandler = useRef(onError);
   errorHandler.current = onError;
@@ -69,14 +57,7 @@ export default function DigifarmIsland({
     let runtime: ReturnType<typeof createDigifarmRenderer> | undefined;
     void import('./digifarmRenderer').then(({ createDigifarmRenderer: mount }) => {
       if (disposed || !canvas.current) return;
-      runtime = mount(canvas.current, (horizon, opacity, overhead) => {
-        const layer = cloudLayer.current;
-        if (!layer) return;
-        layer.style.top = `${overhead * 4}%`;
-        layer.style.height = `${horizon + (91 - horizon) * overhead}%`;
-        layer.style.zIndex = overhead > 0.45 ? '1' : '0';
-        layer.style.opacity = String(opacity * (1 - overhead * 0.3));
-      }, () => errorHandler.current());
+      runtime = mount(canvas.current, () => errorHandler.current());
       setScene(runtime);
     }).catch(() => { if (!disposed) errorHandler.current(); });
     return () => { disposed = true; runtime?.dispose(); };
@@ -84,6 +65,7 @@ export default function DigifarmIsland({
 
   useEffect(() => { scene?.resize(size); }, [scene, size]);
   useEffect(() => { scene?.setHour(farmHour); }, [scene, farmHour]);
+  useEffect(() => { scene?.setWeather(weather); }, [scene, weather]);
   useEffect(() => { scene?.setActors(actors); }, [scene, actors]);
   useEffect(() => { scene?.setNests(incubatorAsset, eggs, house); }, [scene, incubatorAsset, eggs, house]);
   useEffect(() => { scene?.setLegacyDecorations(legacyDecorations); }, [scene, legacyDecorations]);
@@ -144,47 +126,13 @@ export default function DigifarmIsland({
 
   return (
     <div style={{ position: 'relative', width: size, height: size, overflow: 'hidden', background: sky }}>
-      <style>{`
-        @keyframes omega-farm-cloud-drift {
-          from { transform: translate3d(-100%, 0, 0); }
-          to { transform: translate3d(var(--farm-cloud-travel), 0, 0); }
-        }
-        @media (prefers-reduced-motion: reduce) {
-          .omega-farm-cloud { animation: none !important; left: var(--cloud-still) !important; transform: translateX(-50%); }
-        }
-      `}</style>
       {!isNight && !storm && (
-        <img src={Asset.fromModule(SUN).uri} alt="" draggable={false} style={{
-          position: 'absolute', width: '22%', left: `${sunLeft}%`, top: `${sunTop}%`,
-          transform: 'translate(-50%, -50%)', filter: isDusk ? 'saturate(1.16)' : undefined, pointerEvents: 'none',
+        <div aria-hidden="true" style={{
+          position: 'absolute', width: '22%', aspectRatio: '1', left: `${sunLeft}%`, top: `${sunTop}%`,
+          transform: 'translate(-50%, -50%)', pointerEvents: 'none', zIndex: 1,
+          background: 'radial-gradient(circle, #fff0bb 0%, #ffe8a9 48%, #ffdc9570 61%, #ffc17700 73%)',
         }} />
       )}
-      <div ref={cloudLayer} aria-hidden="true" style={{
-        position: 'absolute', top: 0, width: '100%', height: '28%', pointerEvents: 'none',
-        '--farm-cloud-travel': `${size}px`,
-      } as CSSProperties}>
-        {CLOUD_LAYOUT.slice(0, cloudCount).map(([start, top, width, opacity, duration], index) => {
-          const cloudWidth = width * (storm ? 1.42 : 1);
-          const progress = (start + cloudWidth / 2) / (100 + cloudWidth);
-          return (
-            <div key={index} className="omega-farm-cloud" style={{
-              position: 'absolute', left: 0, top: `${top}%`,
-              width: `${cloudWidth}%`, '--cloud-still': `${start}%`,
-              opacity: opacity * (isNight ? 0.55 : 0.95),
-              animation: `omega-farm-cloud-drift ${duration}s linear ${-progress * duration}s infinite`,
-            } as CSSProperties}>
-              <img src={cloud} alt="" draggable={false} style={{
-                display: 'block', width: '100%',
-                transform: `scale(${index % 2 ? -1 : 1}, ${storm ? 1.66 : 1.37})`,
-                transformOrigin: 'center top',
-                filter: storm ? 'grayscale(1) brightness(.55) contrast(.74) blur(2px)'
-                  : isNight ? 'brightness(.69) sepia(.22) hue-rotate(165deg) blur(1.4px)'
-                    : isDusk ? 'sepia(.20) blur(1.5px)' : 'blur(1.4px)',
-              }} />
-            </div>
-          );
-        })}
-      </div>
       <canvas ref={canvas} aria-label="DigiFarm"
         onPointerDown={(event) => {
           if (!previewType || pointerId.current !== null) return;

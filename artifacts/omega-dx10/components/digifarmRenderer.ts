@@ -10,6 +10,7 @@ import { Asset } from 'expo-asset';
 import type { DigifarmActor, DigifarmDecorationPlacement, DigifarmEgg } from './DigifarmIsland';
 import { FARM_SURFACE, inFrontOfHouse, islandCoordinates, islandXZ } from './digifarmPosition';
 import { disposeSceneObjects } from './sceneResources';
+import { createFarmAtmosphere } from './digifarmAtmosphere';
 
 type Actor = {
   input: DigifarmActor;
@@ -171,13 +172,18 @@ function legacyDecoration(type: string) {
 
 export function createDigifarmRenderer(
   canvas: HTMLCanvasElement,
-  onCloudFrame: (horizon: number, opacity: number, overhead: number) => void,
   onError: () => void,
 ) {
   const renderer = new WebGLRenderer({ canvas, alpha: true, antialias: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.toneMapping = ACESFilmicToneMapping;
   const scene = new Scene();
+  const atmosphereGroup = new Group();
+  scene.add(atmosphereGroup);
+  const atmosphere = createFarmAtmosphere(atmosphereGroup);
+  let atmosphereTime = 0;
+  let farmHour = 12;
+  let farmWeather: 'clear' | 'rain' | 'snow' = 'clear';
   const camera = new PerspectiveCamera(34, 1, 0.012, 25);
   const controls = new OrbitControls(camera, canvas);
   controls.enablePan = false;
@@ -241,11 +247,6 @@ export function createDigifarmRenderer(
   let disposed = false;
   let frameTime: number | undefined;
   const actors = new Map<string, Actor>();
-  const projected = new Vector3();
-  const platformCorners = [
-    new Vector3(-0.32, 0.12, -0.42), new Vector3(0.32, 0.12, -0.42),
-    new Vector3(-0.32, 0.12, 0.42), new Vector3(0.32, 0.12, 0.42),
-  ];
   const onContextLost = (event: Event) => { event.preventDefault(); onError(); };
   canvas.addEventListener('webglcontextlost', onContextLost);
 
@@ -277,11 +278,8 @@ export function createDigifarmRenderer(
     }
     const distance = controls.getDistance();
     const zoomFade = MathUtils.smoothstep(distance, MIN_DISTANCE + 0.025, overviewDistance);
-    // Project the top of the central platform at the current orbit, including top view.
-    let top = -Infinity;
-    for (const corner of platformCorners) top = Math.max(top, projected.copy(corner).project(camera).y);
-    const overhead = MathUtils.smoothstep(Math.cos(controls.getPolarAngle()), 0.78, 0.98);
-    onCloudFrame(MathUtils.clamp((1 - top) * 50, 9, 46), zoomFade, overhead);
+    if (!reducedMotion.matches) atmosphereTime += dt;
+    atmosphere.update(atmosphereTime, farmHour, farmWeather, zoomFade, camera);
     renderer.render(scene, camera);
   });
 
@@ -331,7 +329,9 @@ export function createDigifarmRenderer(
       }
     },
     resize(size: number) { renderer.setSize(size, size, false); },
+    setWeather(weather: 'clear' | 'rain' | 'snow') { farmWeather = weather; },
     setHour(hour: number) {
+      farmHour = hour;
       const daylight = MathUtils.clamp(Math.min((hour - 4.6) / 2, (20.3 - hour) / 2), 0, 1);
       fill.intensity = 1.05 + daylight * 1.2;
       sunlight.intensity = 0.49 + daylight * 1.86;
@@ -361,6 +361,7 @@ export function createDigifarmRenderer(
       island = model;
       scene.add(island);
       islandBounds.setFromObject(island);
+      atmosphere.setTerrain(island);
       return true;
     },
     setActors(list: readonly DigifarmActor[]) {
@@ -432,6 +433,7 @@ export function createDigifarmRenderer(
       controls.dispose();
       actors.forEach(removeActor);
       actors.clear();
+      atmosphere.dispose();
       disposeSceneObjects(scene);
       canvas.removeEventListener('webglcontextlost', onContextLost);
       renderer.dispose();
