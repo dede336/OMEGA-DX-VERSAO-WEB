@@ -1,14 +1,14 @@
 import {
-  ACESFilmicToneMapping, AnimationMixer, Box3, DirectionalLight, Group, HemisphereLight,
-  MathUtils, PerspectiveCamera, Quaternion, Scene, Spherical, Vector3, WebGLRenderer,
+  ACESFilmicToneMapping, AnimationMixer, Box3, BoxGeometry, DirectionalLight, Group, HemisphereLight,
+  MathUtils, Mesh as FarmMesh, MeshStandardMaterial, MOUSE, TOUCH, PerspectiveCamera, Plane, Quaternion, Raycaster, RingGeometry, Scene, Spherical, SphereGeometry, Vector2, Vector3, WebGLRenderer,
 } from 'three';
-import type { AnimationAction, Bone, Material } from 'three';
+import type { AnimationAction, Bone, Material, Mesh } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { Asset } from 'expo-asset';
 import type { DigifarmActor, DigifarmDecorationPlacement, DigifarmEgg } from './DigifarmIsland';
-import { FARM_SURFACE, inFrontOfHouse, islandXZ } from './digifarmPosition';
+import { FARM_SURFACE, inFrontOfHouse, islandCoordinates, islandXZ } from './digifarmPosition';
 import { disposeSceneObjects } from './sceneResources';
 
 type Actor = {
@@ -26,6 +26,28 @@ type Actor = {
 const MIN_DISTANCE = 1.03;
 const MAX_DISTANCE = 3.8;
 const OVERVIEW_DISTANCE = 2.7;
+const FRONT_POLAR = MathUtils.degToRad(70);
+const TOP_POLAR = 0.001;
+const FRAME_MARGIN = 0.91;
+
+function distanceToFrame(island: Group, center: Vector3, polar: number, verticalFov: number) {
+  const forward = new Vector3(0, Math.cos(polar), Math.sin(polar));
+  const up = new Vector3(0, Math.sin(polar), -Math.cos(polar));
+  const aperture = Math.tan(MathUtils.degToRad(verticalFov) / 2) * FRAME_MARGIN;
+  const point = new Vector3();
+  let distance = MIN_DISTANCE;
+  island.traverse((object) => {
+    const mesh = object as Mesh;
+    const positions = mesh.isMesh ? mesh.geometry.getAttribute('position') : undefined;
+    if (!positions) return;
+    for (let index = 0; index < positions.count; index++) {
+      point.fromBufferAttribute(positions, index).applyMatrix4(mesh.matrixWorld).sub(center);
+      distance = Math.max(distance, point.dot(forward)
+        + Math.max(Math.abs(point.x), Math.abs(point.dot(up))) / aperture);
+    }
+  });
+  return distance;
+}
 const INCUBATOR_HEIGHT = 0.058;
 const EGG_HEIGHT = INCUBATOR_HEIGHT * 0.42;
 const LOADER = new GLTFLoader();
@@ -107,6 +129,46 @@ function updateActor(actor: Actor, dt: number) {
   }
 }
 
+function legacyDecoration(type: string) {
+  const group = new Group();
+  const road = new MeshStandardMaterial({ color: '#49515b', roughness: 0.92 });
+  if (type.startsWith('asfalto_')) {
+    const tile = (x: number, z: number, width: number, length: number) => {
+      const part = new FarmMesh(new BoxGeometry(width, 0.0012, length), road);
+      part.position.set(x, 0.001, z);
+      group.add(part);
+    };
+    const lanes: Record<string, string> = {
+      asfalto_curva1: 'NE', asfalto_curva2: 'SE', asfalto_curva3: 'SW', asfalto_curva4: 'NW',
+      asfalto_h1: 'WE', asfalto_h2: 'WE', asfalto_v1: 'NS', asfalto_v2: 'NS', asfalto_t: 'NWE',
+    };
+    const arms = lanes[type] ?? 'WE';
+    tile(0, 0, 0.009, 0.013);
+    if (arms.includes('N')) tile(0, -0.0112, 0.009, 0.0225);
+    if (arms.includes('S')) tile(0, 0.0112, 0.009, 0.0225);
+    if (arms.includes('W')) tile(-0.00485, 0, 0.0098, 0.013);
+    if (arms.includes('E')) tile(0.00485, 0, 0.0098, 0.013);
+  } else if (type.startsWith('fence')) {
+    road.color.set('#9b6439');
+    const plank = (x: number, y: number, w: number, h: number) => {
+      const part = new FarmMesh(new BoxGeometry(w, h, 0.004), road);
+      part.position.set(x, y, 0);
+      group.add(part);
+    };
+    for (const x of [-0.013, 0, 0.013]) plank(x, 0.009, 0.004, 0.018);
+    for (const y of [0.006, 0.013]) plank(0, y, 0.03, 0.003);
+  } else if (type === 'bush') {
+    road.color.set('#477d35');
+    for (const x of [-0.012, 0, 0.012]) {
+      const foliage = new FarmMesh(new SphereGeometry(0.011, 8, 5), road);
+      foliage.position.set(x, 0.008, 0);
+      group.add(foliage);
+    }
+  }
+  if (!group.children.length) road.dispose();
+  return group;
+}
+
 export function createDigifarmRenderer(
   canvas: HTMLCanvasElement,
   onCloudFrame: (horizon: number, opacity: number, overhead: number) => void,
@@ -119,6 +181,8 @@ export function createDigifarmRenderer(
   const camera = new PerspectiveCamera(34, 1, 0.012, 25);
   const controls = new OrbitControls(camera, canvas);
   controls.enablePan = false;
+  controls.screenSpacePanning = true;
+  controls.touches.TWO = TOUCH.DOLLY_PAN;
   controls.enableDamping = true;
   controls.dampingFactor = 0.12;
   controls.minDistance = MIN_DISTANCE;
@@ -131,11 +195,47 @@ export function createDigifarmRenderer(
   const sunlight = new DirectionalLight('#fff1db', 2.35);
   sunlight.position.set(-1.5, 3.2, 2.4);
   const nests = new Group();
+  const legacy = new Group();
+  const previewGroup = new Group();
+  const ringMaterial = new MeshStandardMaterial({ color: '#4ade80', transparent: true, opacity: 0.85, depthWrite: false });
+  const marker = new FarmMesh(new RingGeometry(0.024, 0.028, 24), ringMaterial);
+  marker.rotation.x = -Math.PI / 2;
+  marker.position.y = 0.002;
+  previewGroup.add(marker);
+  previewGroup.visible = false;
+  let previewModel: Group | undefined;
+  let previewRequest = 0;
+  const ground = new Plane(new Vector3(0, 1, 0), -FARM_SURFACE);
+  const raycaster = new Raycaster();
+  const pointer = new Vector2();
+  const hit = new Vector3();
   const incubatedEggs: { pivot: Group; offset: number }[] = [];
   let eggTime = 0;
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-  scene.add(fill, sunlight, nests);
+  scene.add(fill, sunlight, nests, legacy, previewGroup);
   let island: Group | undefined;
+  const islandBounds = new Box3();
+  const viewCenter = new Vector3();
+  const panOffset = new Vector3();
+  const boundedTarget = new Vector3();
+  let overviewDistance = OVERVIEW_DISTANCE;
+  let dragPans = false;
+
+  function updateCameraInteraction() {
+    const distance = controls.getDistance();
+    const zoom = MathUtils.clamp((overviewDistance - distance) / (overviewDistance - MIN_DISTANCE), 0, 1);
+    const shouldPan = dragPans ? zoom > 0.025 : zoom > 0.06;
+    if (shouldPan !== dragPans) {
+      dragPans = shouldPan;
+      controls.enablePan = shouldPan;
+      controls.mouseButtons.LEFT = shouldPan ? MOUSE.PAN : MOUSE.ROTATE;
+      controls.touches.ONE = shouldPan ? TOUCH.PAN : TOUCH.ROTATE;
+    }
+    panOffset.copy(controls.target).sub(viewCenter).clampLength(0, zoom * 0.68);
+    boundedTarget.copy(viewCenter).add(panOffset);
+    camera.position.add(panOffset.copy(boundedTarget).sub(controls.target));
+    controls.target.copy(boundedTarget);
+  }
   let islandRequest = 0;
   let nestRequest = 0;
   let disposed = false;
@@ -161,6 +261,8 @@ export function createDigifarmRenderer(
     const dt = frameTime === undefined ? 0 : Math.min((time - frameTime) * 0.001, 0.05);
     frameTime = time;
     controls.update();
+    updateCameraInteraction();
+    camera.updateMatrixWorld();
     actors.forEach((actor) => updateActor(actor, dt));
     eggTime += dt;
     for (const { pivot, offset } of incubatedEggs) {
@@ -174,7 +276,7 @@ export function createDigifarmRenderer(
         + Math.abs(sway) * EGG_HEIGHT * 0.075;
     }
     const distance = controls.getDistance();
-    const zoomFade = MathUtils.smoothstep(distance, MIN_DISTANCE + 0.025, OVERVIEW_DISTANCE);
+    const zoomFade = MathUtils.smoothstep(distance, MIN_DISTANCE + 0.025, overviewDistance);
     // Project the top of the central platform at the current orbit, including top view.
     let top = -Infinity;
     for (const corner of platformCorners) top = Math.max(top, projected.copy(corner).project(camera).y);
@@ -184,6 +286,50 @@ export function createDigifarmRenderer(
   });
 
   return {
+    pickGround(clientX: number, clientY: number) {
+      const rect = canvas.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      pointer.set((clientX - rect.left) / rect.width * 2 - 1, 1 - (clientY - rect.top) / rect.height * 2);
+      raycaster.setFromCamera(pointer, camera);
+      if (!raycaster.ray.intersectPlane(ground, hit)) return;
+      return islandCoordinates(hit.x, hit.z);
+    },
+    setEditing(editing: boolean) { controls.enabled = !editing; },
+    setPreviewPosition(placement?: DigifarmDecorationPlacement & { valid: boolean }) {
+      previewGroup.visible = !!placement;
+      if (!placement) return;
+      const { x, z } = islandXZ(placement.x, placement.y);
+      previewGroup.position.set(x, FARM_SURFACE, z);
+      previewGroup.rotation.y = -(placement.rotation ?? 0) * Math.PI / 180;
+      previewGroup.scale.x = placement.mirrored ? -1 : 1;
+      ringMaterial.color.set(placement.valid ? '#4ade80' : '#ef4444');
+    },
+    async setPreviewModel(type?: string, uri?: string) {
+      const id = ++previewRequest;
+      if (previewModel) {
+        previewGroup.remove(previewModel);
+        disposeSceneObjects(previewModel);
+        previewModel = undefined;
+      }
+      if (!type) return;
+      const model = uri ? (await LOADER.loadAsync(uri)).scene : legacyDecoration(type);
+      if (disposed || id !== previewRequest) { disposeSceneObjects(model); return; }
+      if (uri) model.position.y -= FARM_SURFACE;
+      previewModel = model;
+      previewGroup.add(model);
+    },
+    setLegacyDecorations(list: readonly DigifarmDecorationPlacement[]) {
+      disposeSceneObjects(legacy);
+      legacy.clear();
+      for (const placement of list) {
+        const item = legacyDecoration(placement.type);
+        const { x, z } = islandXZ(placement.x, placement.y);
+        item.position.set(x, FARM_SURFACE, z);
+        item.rotation.y = -(placement.rotation ?? 0) * Math.PI / 180;
+        item.scale.x = placement.mirrored ? -1 : 1;
+        legacy.add(item);
+      }
+    },
     resize(size: number) { renderer.setSize(size, size, false); },
     setHour(hour: number) {
       const daylight = MathUtils.clamp(Math.min((hour - 4.6) / 2, (20.3 - hour) / 2), 0, 1);
@@ -191,10 +337,21 @@ export function createDigifarmRenderer(
       sunlight.intensity = 0.49 + daylight * 1.86;
     },
     view(mode: 'front' | 'top') {
-      const view = mode === 'front' ? Math.PI / 2 : 0.001;
-      const distance = controls.getDistance();
-      camera.position.copy(controls.target).add(new Vector3().setFromSpherical(new Spherical(distance, view, 0)));
+      const polar = mode === 'front' ? FRONT_POLAR : TOP_POLAR;
+      controls.enableDamping = false;
       controls.update();
+      if (!island || islandBounds.isEmpty()) {
+        viewCenter.set(0, 0, 0);
+        overviewDistance = OVERVIEW_DISTANCE;
+      } else {
+        islandBounds.getCenter(viewCenter);
+        overviewDistance = distanceToFrame(island, viewCenter, polar, camera.fov);
+      }
+      controls.target.copy(viewCenter);
+      camera.position.copy(viewCenter).add(new Vector3().setFromSpherical(new Spherical(overviewDistance, polar, 0)));
+      controls.update();
+      controls.enableDamping = true;
+      updateCameraInteraction();
     },
     async setIsland(uri: string) {
       const request = ++islandRequest;
@@ -203,6 +360,7 @@ export function createDigifarmRenderer(
       if (island) { scene.remove(island); disposeSceneObjects(island); }
       island = model;
       scene.add(island);
+      islandBounds.setFromObject(island);
       return true;
     },
     setActors(list: readonly DigifarmActor[]) {

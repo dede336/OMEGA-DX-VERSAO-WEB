@@ -1,13 +1,14 @@
 import { Asset } from 'expo-asset';
-import { useEffect, useRef, useState } from 'react';
-import type { CSSProperties } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import type { CSSProperties, PointerEvent } from 'react';
 import { useLanguage } from '@/context/LanguageContext';
 import type { DigifarmIslandProps } from './DigifarmIsland';
 import { createDigiFarmDecorationScene } from './digifarmDecorationScene';
 import type { createDigifarmRenderer } from './digifarmRenderer';
+import { hasDecorationModel, loadFarmDecorations } from './digifarmAssets.web';
 
 const ISLAND = require('../assets/models/digifarm/digifarm-island.glb');
-const ISLAND_WITH_DECORATIONS = require('../assets/models/digifarm/digifarm-decorations.glb');
+
 
 const SUN = require('../assets/images/farm-sky/sol.webp');
 const CLOUD = require('../assets/images/farm-sky/nuvem.webp');
@@ -38,7 +39,7 @@ const OVERCAST = 'linear-gradient(180deg, #566679 0%, #8296a6 68%, #c6d4d8 100%)
 const NIGHT_OVERCAST = 'linear-gradient(180deg, #172436 0%, #3b4d61 100%)';
 
 export default function DigifarmIsland({
-  size, farmHour, weather, onError, decorations, tamerId, actors, eggs, incubatorAsset,
+  size, farmHour, weather, onError, decorations, tamerId, actors, eggs, incubatorAsset, preview, onPlacePosition,
 }: DigifarmIslandProps) {
   const isNight = farmHour < 5 || farmHour >= 20;
   const isDawn = farmHour >= 5 && farmHour < 6;
@@ -57,6 +58,10 @@ export default function DigifarmIsland({
   const errorHandler = useRef(onError);
   errorHandler.current = onError;
   const [ready, setReady] = useState(false);
+  const modelDecorations = useMemo(() => decorations?.filter((item) => hasDecorationModel(item.type)), [decorations]);
+  const legacyDecorations = useMemo(() => decorations?.filter((item) => !hasDecorationModel(item.type)) ?? [], [decorations]);
+  const previewType = preview?.type;
+  const pointerId = useRef<number | null>(null);
   const house = decorations?.find((decoration) => decoration.type === 'house') ?? DEFAULT_HOUSE_ANCHOR;
 
   useEffect(() => {
@@ -81,20 +86,46 @@ export default function DigifarmIsland({
   useEffect(() => { scene?.setHour(farmHour); }, [scene, farmHour]);
   useEffect(() => { scene?.setActors(actors); }, [scene, actors]);
   useEffect(() => { scene?.setNests(incubatorAsset, eggs, house); }, [scene, incubatorAsset, eggs, house]);
+  useEffect(() => { scene?.setLegacyDecorations(legacyDecorations); }, [scene, legacyDecorations]);
+  useEffect(() => { scene?.setPreviewPosition(preview); }, [scene, preview]);
+  useEffect(() => {
+    scene?.setEditing(!!previewType);
+    pointerId.current = null;
+  }, [scene, previewType]);
+  useEffect(() => {
+    if (!scene) return;
+    let cancelled = false;
+    const load = async () => {
+      if (!previewType || !hasDecorationModel(previewType)) return scene.setPreviewModel(previewType);
+      const data = await loadFarmDecorations();
+      if (cancelled) return;
+      const url = URL.createObjectURL(createDigiFarmDecorationScene(data, [{ type: previewType, x: 0.5, y: 0.5 }], tamerId, false));
+      try {
+        await scene.setPreviewModel(previewType, url);
+      } finally {
+        URL.revokeObjectURL(url);
+      }
+    };
+    void load().catch(() => {});
+    return () => { cancelled = true; };
+  }, [scene, previewType, tamerId]);
+
+  function updatePlacement(event: PointerEvent<HTMLCanvasElement>) {
+    const point = scene?.pickGround(event.clientX, event.clientY);
+    if (point) onPlacePosition?.(point.x, point.y);
+  }
+
 
   useEffect(() => {
     const renderer = scene;
     if (!renderer) return;
     const controller = new AbortController();
     const load = async () => {
-      if (!decorations?.length) return renderer.setIsland(Asset.fromModule(ISLAND).uri);
-      const uri = Asset.fromModule(ISLAND_WITH_DECORATIONS).uri;
+      if (!modelDecorations?.length) return renderer.setIsland(Asset.fromModule(ISLAND).uri);
       try {
-        const response = await fetch(uri, { signal: controller.signal });
-        if (!response.ok) throw new Error('DigiFarm asset unavailable');
-        const data = await response.arrayBuffer();
+        const data = await loadFarmDecorations();
         if (controller.signal.aborted) return false;
-        const url = URL.createObjectURL(createDigiFarmDecorationScene(data, decorations, tamerId));
+        const url = URL.createObjectURL(createDigiFarmDecorationScene(data, modelDecorations, tamerId));
         try {
           return await renderer.setIsland(url);
         } finally {
@@ -109,7 +140,7 @@ export default function DigifarmIsland({
       if (!controller.signal.aborted && loaded) setReady(true);
     }).catch(() => { if (!controller.signal.aborted) errorHandler.current(); });
     return () => controller.abort();
-  }, [scene, decorations, tamerId]);
+  }, [scene, modelDecorations, tamerId]);
 
   return (
     <div style={{ position: 'relative', width: size, height: size, overflow: 'hidden', background: sky }}>
@@ -154,9 +185,20 @@ export default function DigifarmIsland({
           );
         })}
       </div>
-      <canvas ref={canvas} aria-label="DigiFarm" style={{
+      <canvas ref={canvas} aria-label="DigiFarm"
+        onPointerDown={(event) => {
+          if (!previewType || pointerId.current !== null) return;
+          pointerId.current = event.pointerId;
+          event.currentTarget.setPointerCapture(event.pointerId);
+          updatePlacement(event);
+        }}
+        onPointerMove={(event) => {
+          if (previewType && pointerId.current === event.pointerId) updatePlacement(event);
+        }}
+        onLostPointerCapture={() => { pointerId.current = null; }}
+        style={{
         position: 'absolute', inset: 0, width: '100%', height: '100%',
-        cursor: ready ? 'grab' : 'wait', touchAction: 'none',
+        cursor: ready ? (previewType ? 'crosshair' : 'grab') : 'wait', touchAction: 'none',
       }} />
       {ready && (
         <div style={{ display: 'flex', gap: 6, position: 'absolute', bottom: 13, right: 13, zIndex: 2 }}>

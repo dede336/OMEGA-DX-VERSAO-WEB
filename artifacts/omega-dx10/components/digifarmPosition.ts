@@ -4,6 +4,10 @@ export function islandXZ(x: number, y: number) {
   return { x: (x - 0.5) * 0.56, z: (y - 0.5) * 0.74 };
 }
 
+export function islandCoordinates(x: number, z: number) {
+  return { x: x / 0.56 + 0.5, y: z / 0.74 + 0.5 };
+}
+
 export function inFrontOfHouse(yaw: number, slot: number, count: number) {
   const index = slot - (count - 1) / 2;
   const lateral = index * 0.039;

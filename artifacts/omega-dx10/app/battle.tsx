@@ -14,9 +14,10 @@ import { useAuth } from '@/context/AuthContext';
 import { useLanguage } from '@/context/LanguageContext';
 import { CHARACTERS, ATTRIBUTES, EQUIPMENT_ITEMS, EQUIP_SLOTS_ORDER, getScaledStats, ElementId } from '@/constants/gameData';
 import { GAME_MAPS } from '@/constants/fases';
-import { getCharacter, findCharacterIdByName, hasDivineGiftPassive } from '@/constants/digimon';
+import { getCharacter, findCharacterIdByName, getRawCatalogDigimons, migrateLegacyCharacterId, hasDivineGiftPassive } from '@/constants/digimon';
 import ELEMENT_IMAGES from '@/constants/elementImages';
 import EQUIP_ITEM_IMAGES from '@/constants/equipImages';
+import { collectBattleScans } from '@/utils/battleScans';
 import { applyAscensionBonus, getStarryNightAvailability } from '@/utils/ascension';
 import { AscensionStars } from '@/components/AscensionStars';
 import { supportId, createBattleTeam, chooseBattleSlot, ownBattleTeam } from '@/utils/friendSupport';
@@ -33,6 +34,7 @@ import {
   EquipBonuses,
   SPIRIT_MP_COST,
 } from '@/utils/battleEngine';
+import FarmDecorationThumbnail from '@/components/FarmDecorationThumbnail';
 import { HPBar, AttributeBadge, CharacterAvatar, ELEMENT_EMOJI } from '@/components/GameComponents';
 // Keep battle borders closed: clipping a bordered box removes its corners.
 const battleBorderStyle = Platform.OS === 'web'
@@ -225,7 +227,7 @@ export default function BattleScreen() {
     setSelectedCharacter,
     clearStage,
     isStageCleared,
-    gainScan,
+    gainScan, scanProgress,
     equippedItems,
     gainPiece,
     gainBits,
@@ -284,8 +286,11 @@ export default function BattleScreen() {
     : 1;
 
   function resolveEnemyId(id: string): string {
-    if (!id.startsWith('name:')) return id;
-    return findCharacterIdByName(id.slice(5)) ?? id;
+    const migrated = migrateLegacyCharacterId(id);
+    if (migrated !== id) return migrated;
+    const name = id.startsWith('name:') ? id.slice(5) : CHARACTERS[id]?.name;
+    if (name) return findCharacterIdByName(name) ?? id;
+    return id;
   }
 
   const topPad = Platform.OS === 'web' ? 67 : insets.top;
@@ -326,6 +331,8 @@ export default function BattleScreen() {
   const [enemies, setEnemies] = useState<BattleFighter[]>([]);
   const currentWaveRef = useRef(0);
   const [battleCharIds, setBattleCharIds] = useState<string[]>([]);
+  const facedScanIds = useRef<string[]>([]);
+  const [earnedScans, setEarnedScans] = useState<{ id: string; name: string; amount: number }[]>([]);
   const [targetIdx, setTargetIdx] = useState(0);
   const enemiesRef = useRef<BattleFighter[]>([]);
   const targetIdxRef = useRef(0);
@@ -644,8 +651,13 @@ export default function BattleScreen() {
       addLog(`💎 +${stage.gemsFirstClear} Gemas (1ª conclusão)!`, '#a78bfa');
     }
 
-    const charIds = stage?.enemyCharacterIds ?? [stage?.enemyCharacterId ?? ''];
-    charIds.forEach((eid) => { if (getCharacter(eid)?.rarity === 'ROOKIE') gainScan(eid, 5); });
+    const scannable = new Set(getRawCatalogDigimons().filter((entry) => entry.scannable).map((entry) => entry.id));
+    const earned = collectBattleScans(facedScanIds.current, scanProgress, scannable, getCharacter);
+    for (const { id, name, amount } of earned) {
+      gainScan(id, amount);
+      addLog(`🔍 +${amount}% de scan de ${name}`, '#60a5fa');
+    }
+    setEarnedScans(earned);
 
     if (map?.bitsReward) {
       gainBits(map.bitsReward);
@@ -890,6 +902,8 @@ export default function BattleScreen() {
     setTeamFighters(fighters);
     setActiveTeamIdx(0);
     setEnemies(allEnemies);
+    facedScanIds.current = [...charIds];
+    setEarnedScans([]);
     setBattleCharIds(charIds);
     setTargetIdx(-1);
     targetIdxRef.current = -1;
@@ -923,6 +937,7 @@ export default function BattleScreen() {
     currentWaveRef.current = nextWaveIndex;
     enemiesRef.current = nextEnemies;
     setEnemies(nextEnemies);
+    facedScanIds.current.push(...charIds);
     setBattleCharIds(charIds);
     targetIdxRef.current = -1;
     setTargetIdx(-1);
@@ -2067,6 +2082,13 @@ export default function BattleScreen() {
             </View>
           )}
 
+          {won && earnedScans.map(({ id, name, amount }) => (
+            <View key={id} style={[styles.rewardBox, { backgroundColor: '#60a5fa22', borderColor: '#60a5fa' }]}>
+              <Feather name="search" size={16} color="#60a5fa" />
+              <Text style={[styles.rewardText, { color: '#60a5fa' }]}>+{amount}% de scan de {name}</Text>
+            </View>
+          ))}
+
           {/* Dropped items */}
           {won && droppedItems.length > 0 && (
             <View style={styles.dropsBox}>
@@ -2076,7 +2098,10 @@ export default function BattleScreen() {
                   : EQUIP_ITEM_IMAGES[drop.id];
                 return (
                   <View key={drop.id} style={[styles.dropChip, { borderColor: drop.color + '99', backgroundColor: drop.color + '18' }, battleBorderStyle]}>
-                    {img ? (
+                    {drop.kind === 'deco' ? (
+                      <FarmDecorationThumbnail type={drop.id} name={drop.name} tamerId={tamerId}
+                        fallback={img ? <Image source={img} style={styles.dropChipImg} resizeMode="contain" /> : null} />
+                    ) : img ? (
                       <Image source={img} style={styles.dropChipImg} resizeMode="contain" />
                     ) : (
                       <Feather name="package" size={22} color={drop.color} />

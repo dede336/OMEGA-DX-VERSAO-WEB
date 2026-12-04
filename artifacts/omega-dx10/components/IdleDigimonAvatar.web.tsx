@@ -472,7 +472,7 @@ const FRAMED_CAMERA = {
 
 let viewerRegistration: Promise<unknown> | undefined;
 
-function IdleModel({ uri, name, size, fallback, framed, scale, bancoCamera = false, allowOrbit = false, frontAngle, orientation, animationName = 'idle' }: {
+function IdleModel({ uri, name, size, fallback, framed, scale, bancoCamera = false, allowOrbit = false, frontAngle, orientation, animationName = 'idle', autoplay = true }: {
   uri: string;
   name: string;
   size: number;
@@ -484,6 +484,7 @@ function IdleModel({ uri, name, size, fallback, framed, scale, bancoCamera = fal
   frontAngle?: number;
   orientation?: string;
   animationName?: string | false;
+  autoplay?: boolean;
 }) {
   const viewer = useRef<HTMLElement>(null);
   const [ready, setReady] = useState(false);
@@ -536,7 +537,7 @@ function IdleModel({ uri, name, size, fallback, framed, scale, bancoCamera = fal
       ref: viewer,
       alt: name,
       orientation,
-      ...(animationName ? { 'animation-name': animationName, autoplay: true } : {}),
+      ...(animationName ? { 'animation-name': animationName, ...(autoplay ? { autoplay: true } : {}) } : {}),
       loading: 'lazy',
       reveal: 'auto',
       'interaction-prompt': 'none',
@@ -574,7 +575,7 @@ export function getDigimonModelAsset(characterId: string, name: string) {
   return getModelAsset(getDigimonModelKey(characterId), getDigimonModelKey(name));
 }
 
-export function IdleDigimonAvatar({ characterId, name, size, fallback, framedScale = 1, bancoStage, fitIdleModel, allowOrbit }: IdleDigimonAvatarProps) {
+export function IdleDigimonAvatar({ characterId, name, size, fallback, framedScale = 1, bancoStage, fitIdleModel, allowOrbit, staticPose }: IdleDigimonAvatarProps) {
   const idKey = getDigimonModelKey(characterId);
   const nameKey = getDigimonModelKey(name ?? '');
   const framedModel = FRAMED_MODELS.get(idKey) ?? FRAMED_MODELS.get(nameKey);
@@ -604,6 +605,7 @@ export function IdleDigimonAvatar({ characterId, name, size, fallback, framedSca
       frontAngle={isTokomon ? 0 : undefined}
       orientation={orientation}
       animationName='idle'
+      autoplay={!staticPose}
     />
   );
 }
@@ -611,4 +613,8 @@ export function IdleDigimonAvatar({ characterId, name, size, fallback, framedSca
 export function StaticAssetModel({ asset, name, size, fallback }: StaticAssetModelProps) {
   const uri = Asset.fromModule(asset).uri;
   return <IdleModel key={uri} uri={uri} name={name} size={size} fallback={fallback} framed={false} scale={1} animationName={false} />;
+}
+
+export function StaticAssetView({ uri, name, size }: { uri: string; name: string; size: number }) {
+  return <IdleModel key={uri} uri={uri} name={name} size={size} fallback={null} framed={false} scale={1} animationName={false} />;
 }

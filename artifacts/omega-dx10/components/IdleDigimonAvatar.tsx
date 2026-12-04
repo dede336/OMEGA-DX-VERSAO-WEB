@@ -8,6 +8,7 @@ export interface IdleDigimonAvatarProps {
   framedScale?: number;
   bancoStage?: RarityId;
   fitIdleModel?: boolean;
+  staticPose?: boolean;
   allowOrbit?: boolean;
   fallback: ReactNode;
 }

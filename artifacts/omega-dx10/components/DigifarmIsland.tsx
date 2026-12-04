@@ -26,6 +26,8 @@ export interface DigifarmIslandProps {
   eggs: readonly DigifarmEgg[];
   incubatorAsset: number;
   decorations?: DigifarmDecorationPlacement[];
+  preview?: DigifarmDecorationPlacement & { valid: boolean };
+  onPlacePosition?: (x: number, y: number) => void;
   tamerId?: string | null;
   onError: () => void;
 }

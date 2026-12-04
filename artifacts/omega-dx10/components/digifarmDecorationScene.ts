@@ -25,7 +25,7 @@ function linearColor(hex: string) {
   return [...rgb.map((v) => v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4), 1];
 }
 
-export function createDigiFarmDecorationScene(template: ArrayBuffer, decorations: DigifarmDecorationPlacement[], tamerId?: string | null) {
+export function createDigiFarmDecorationScene(template: ArrayBuffer, decorations: DigifarmDecorationPlacement[], tamerId?: string | null, includeTerrain = true) {
   const source = new DataView(template);
   const jsonLength = source.getUint32(12, true);
   const model = JSON.parse(new TextDecoder().decode(new Uint8Array(template, 20, jsonLength))) as FarmModel;
@@ -38,6 +38,7 @@ export function createDigiFarmDecorationScene(template: ArrayBuffer, decorations
   }
 
   const scene = model.scenes[model.scene];
+  if (!includeTerrain) scene.nodes = [];
   const prototypes = new Map(model.nodes.map((node) => [node.name, node.mesh]));
   for (const decoration of decorations) {
     const isHouse = decoration.type === 'house';

@@ -16,6 +16,7 @@ import { CharacterAvatar, AnimatedEgg, getEggModelAsset } from '@/components/Gam
 import { StaticAssetModel, getDigimonModelAsset } from '@/components/IdleDigimonAvatar';
 import EvolutionAnimation from '@/components/EvolutionAnimation';
 import DigifarmIsland from '@/components/DigifarmIsland';
+import FarmDecorationThumbnail from '@/components/FarmDecorationThumbnail';
 import { FARM_DECOR_MODELS } from '@/constants/farmDecor';
 import ENERGY_PILL_IMAGE from '@/constants/energyPillImage';
 import { useLanguage } from '@/context/LanguageContext';
@@ -417,6 +418,7 @@ export default function DigifarmScreen() {
   const [selectedDecoId, setSelectedDecoId] = useState<string | null>(null);
   const [asfaltoPreviewMeta, setAsfaltoPreviewMeta] = useState<AsfaltoMeta | null>(null);
   const [placingValid, setPlacingValid] = useState(true);
+  const [previewPosition, setPreviewPosition] = useState({ x: FARM_CANVAS_W / 2, y: FARM_CANVAS_H / 2 });
   const movingDecoIdRef = useRef<string | null>(null);
   const placingDecoTypeRef = useRef<string | null>(null);
   const farmViewRef = useRef<any>(null);
@@ -426,7 +428,7 @@ export default function DigifarmScreen() {
   const isPlacing = placingDecoType !== null || movingDecoId !== null;
   const [islandView, setIslandView] = useState(Platform.OS === 'web');
   const [islandUnavailable, setIslandUnavailable] = useState(false);
-  const showIsland = islandView && !isPlacing && !islandUnavailable;
+  const showIsland = Platform.OS === 'web' && (islandView || isPlacing) && !islandUnavailable;
   const onIslandError = useCallback(() => setIslandUnavailable(true), []);
   const isoGridCells = useMemo(() => {
     const g = ASFALTO_GRID;
@@ -603,14 +605,24 @@ export default function DigifarmScreen() {
 
   // ── Solid obstacles: decorations + occupied incubator nests ───────────────
   const islandDecorations = useMemo(() => farmDecorations
-    .filter((decoration) => decoration.type === 'house' || Object.prototype.hasOwnProperty.call(FARM_DECOR_MODELS, decoration.type))
+    .filter((decoration) => decoration.id !== movingDecoId)
     .map((decoration) => ({
       type: decoration.type,
       x: clamp((decoration.x - 100) / (FARM_CANVAS_W - 200), 0, 1),
       y: clamp((decoration.y - 100) / (FARM_CANVAS_H - 200), 0, 1),
       mirrored: decoration.mirrored,
       rotation: decoration.rotation,
-    })), [farmDecorations]);
+    })), [farmDecorations, movingDecoId]);
+  const movingDecoration = farmDecorations.find((decoration) => decoration.id === movingDecoId);
+  const previewType = placingDecoType ?? movingDecoration?.type;
+  const islandPreview = showIsland && previewType ? {
+    type: asfaltoPreviewMeta?.type ?? previewType,
+    x: clamp((previewPosition.x - 100) / (FARM_CANVAS_W - 200), 0, 1),
+    y: clamp((previewPosition.y - 100) / (FARM_CANVAS_H - 200), 0, 1),
+    mirrored: asfaltoPreviewMeta?.mirrored ?? movingDecoration?.mirrored,
+    rotation: asfaltoPreviewMeta?.rotation ?? movingDecoration?.rotation,
+    valid: placingValid,
+  } : undefined;
   const islandEggs = useMemo(() => farmEggSlots.slice(0, maxSlots).flatMap((id) => {
     const owned = collection.find((entry) => entry.ownedId === id);
     if (!owned) return [];
@@ -846,6 +858,7 @@ export default function DigifarmScreen() {
     const sy = needsSnap ? snapAsfalto(y) : y;
     placingDecoPosRef.current = { x: sx, y: sy };
     decoAnimPos.setValue({ x: sx, y: sy });
+    if (Platform.OS === 'web') setPreviewPosition({ x: sx, y: sy });
     const excl = hintExcludeId ?? movingDecoIdRef.current ?? undefined;
     if (t) {
       setPlacingValid(!checkDecoOverlap(t, sx, sy, excl ?? undefined));
@@ -1188,7 +1201,10 @@ export default function DigifarmScreen() {
         {/* ── Wrapper: mapa + slots + moldura ─────────────────────────── */}
         <View style={{ position: 'relative', width: viewW, minHeight: frameH + 330 }}>
 
-        {showIsland ? <DigifarmIsland size={viewW} farmHour={farmHour} weather={weather} onError={onIslandError} decorations={islandDecorations} tamerId={tamerId} actors={islandActors} eggs={islandEggs} incubatorAsset={INCUBATOR_MODELS[tamerId ?? ''] ?? INCUBATOR_MODELS.tamer_tai} /> : (
+        {showIsland ? <DigifarmIsland size={viewW} farmHour={farmHour} weather={weather} onError={onIslandError} decorations={islandDecorations} preview={islandPreview} onPlacePosition={(x, y) => setDecoPos(
+          clamp(x * (FARM_CANVAS_W - 200) + 100, GREEN.minX, GREEN.maxX),
+          clamp(y * (FARM_CANVAS_H - 200) + 100, GREEN.minY, GREEN.maxY),
+        )} tamerId={tamerId} actors={islandActors} eggs={islandEggs} incubatorAsset={INCUBATOR_MODELS[tamerId ?? ''] ?? INCUBATOR_MODELS.tamer_tai} /> : (
         <View
           ref={farmViewRef}
           style={[
@@ -1736,15 +1752,15 @@ export default function DigifarmScreen() {
         {/* ── Confirm / Cancel placement overlay ────────────────────── */}
         {isPlacing && (
           <View style={[styles.placingOverlay, { width: viewW }]}>
-            {placingDecoType ? (
+            {(placingDecoType || showIsland) ? (
               <>
                 <Text style={styles.placingHint}>
                   {placingValid ? (
                     <>
                       {'Arraste · '}
-                      <Text style={{ color: '#fbbf24', fontWeight: '800' }}>
+                      {placingDecoType && <Text style={{ color: '#fbbf24', fontWeight: '800' }}>
                         {`×${Math.max(0, farmDecorInventory[placingDecoType] ?? 0)} restantes`}
-                      </Text>
+                      </Text>}
                     </>
                   ) : (
                     <Text style={{ color: '#ef4444', fontWeight: '800' }}>⚠ Posição inválida!</Text>
@@ -1815,7 +1831,8 @@ export default function DigifarmScreen() {
                 if (qty === 0 && !hasPlaced) return null;
                 return (
                   <View key={type} style={styles.decoInventoryRow}>
-                    <Image source={cat.image} style={{ width: 64, height: 40 }} resizeMode="contain" />
+                    <FarmDecorationThumbnail type={type} name={cat.name} tamerId={tamerId}
+                      fallback={<Image source={cat.image} style={{ width: 64, height: 40 }} resizeMode="contain" />} />
                     <View style={{ flex: 1 }}>
                       <Text style={styles.decoInventoryName}>{cat.name}</Text>
                       <Text style={styles.decoInventorySub}>
@@ -2046,7 +2063,7 @@ export default function DigifarmScreen() {
                       onPress={() => assignToSlot(item.ownedId)}
                       activeOpacity={0.8}
                     >
-                      <CharacterAvatar characterId={item.characterId} size={44} />
+                      <CharacterAvatar characterId={item.characterId} size={44} showIdleModel fitIdleModel staticPose />
                       <View style={{ flex: 1 }}>
                         <Text localize={false} style={[{ fontSize: 14, fontWeight: '700', color: colors.foreground }]}>{char.name}</Text>
                         {char.rarity !== 'EGG' && <Text style={[{ fontSize: 12, color: colors.mutedForeground }]}>{t('common.lv')} {item.level}</Text>}

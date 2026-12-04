@@ -347,10 +347,14 @@ export default function BancoScreen() {
   }, [entries, search, filter, attrFilter, rarityFilter, elemFilter]);
 
   const scanQuery = search.trim().toLowerCase();
-  const scanIds = new Set([...SCANNABLE_CHARACTERS, ...catalogDigimons.filter((entry) => entry.scannable).map((entry) => entry.id)]);
+  const scanIds = new Set([
+    ...SCANNABLE_CHARACTERS,
+    ...catalogDigimons.filter((entry) => entry.scannable).map((entry) => entry.id),
+    ...Object.keys(scanProgress).filter((id) => scanProgress[id] > 0),
+  ]);
   const scanTargets = Array.from(scanIds).filter((id) => {
     const char = getCharacter(id);
-    return !ownedSet.has(id) && char && (!scanQuery || char.name.toLowerCase().includes(scanQuery))
+    return (!ownedSet.has(id) || (scanProgress[id] ?? 0) > 0) && char && (!scanQuery || char.name.toLowerCase().includes(scanQuery))
       && (!elemFilter || char.element === elemFilter)
       && (!rarityFilter || char.rarity === rarityFilter)
       && (!attrFilter || char.attribute === attrFilter);

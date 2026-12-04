@@ -91,6 +91,7 @@ export function AnimatedEgg({ characterId, element, size }: { characterId: strin
 // ─── CharacterAvatar ───────────────────────────────────────────────────────────
 interface AvatarProps {
   showIdleModel?: boolean;
+  staticPose?: boolean;
   idleModelScale?: number;
   bancoStage?: RarityId;
   fitIdleModel?: boolean;
@@ -121,8 +122,13 @@ const AVATAR_SCALE: Record<string, number> = {
 
 const IDLE_STAGE_SCALE = { BABY: 0.65, TRAINING: 0.7, ROOKIE: 0.64 } as const;
 
-export function CharacterAvatar({ characterId, size = 72, borderColor, bgColor, dimmed, plain, ascensionStars = 0, showIdleModel = false, idleModelScale, bancoStage, fitIdleModel, allowOrbit }: AvatarProps) {
+export function CharacterAvatar({ characterId, size = 72, borderColor, bgColor, dimmed, plain, ascensionStars = 0, showIdleModel = false, staticPose = false, idleModelScale, bancoStage, fitIdleModel, allowOrbit }: AvatarProps) {
+  const catalogImage = staticPose ? getRawCatalogDigimons().find((entry) => entry.id === characterId && entry.hasImage) : undefined;
   const img = getCharacterImageSource(characterId);
+  const avatarFallback = catalogImage
+    ? <Image source={{ uri: `${getApiUrl()}/digimons/catalog/${catalogImage.dbId}/image` }}
+        style={{ width: size, height: size }} contentFit="contain" autoplay={false} />
+    : null;
   const sprite = CHARACTER_SPRITE_SHEETS[characterId];
   const char = getCharacter(characterId) ?? CHARACTERS[characterId];
   const elemData = char ? ELEMENTS[char.element] : null;
@@ -176,8 +182,9 @@ export function CharacterAvatar({ characterId, size = 72, borderColor, bgColor, 
           framedScale={(idleModelScale ?? 1) * stageScale}
           bancoStage={bancoStage}
           fitIdleModel={fitIdleModel}
+          staticPose={staticPose}
           allowOrbit={allowOrbit}
-          fallback={<Feather name="zap" size={size * 0.5} color={bc} />}
+          fallback={avatarFallback ?? <Feather name="zap" size={size * 0.5} color={bc} />}
         />
       ) : sprite ? (
         <SpriteSheet
