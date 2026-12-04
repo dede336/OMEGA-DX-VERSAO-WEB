@@ -2093,14 +2093,12 @@ export default function BattleScreen() {
           {won && droppedItems.length > 0 && (
             <View style={styles.dropsBox}>
               {droppedItems.map((drop) => {
-                const img = drop.kind === 'deco'
-                  ? FARM_DECOR_MODELS[drop.id as keyof typeof FARM_DECOR_MODELS]?.image
-                  : EQUIP_ITEM_IMAGES[drop.id];
+                const img = EQUIP_ITEM_IMAGES[drop.id];
                 return (
                   <View key={drop.id} style={[styles.dropChip, { borderColor: drop.color + '99', backgroundColor: drop.color + '18' }, battleBorderStyle]}>
                     {drop.kind === 'deco' ? (
                       <FarmDecorationThumbnail type={drop.id} name={drop.name} tamerId={tamerId}
-                        fallback={img ? <Image source={img} style={styles.dropChipImg} resizeMode="contain" /> : null} />
+                        fallback={<Feather name="package" size={22} color={drop.color} />} />
                     ) : img ? (
                       <Image source={img} style={styles.dropChipImg} resizeMode="contain" />
                     ) : (

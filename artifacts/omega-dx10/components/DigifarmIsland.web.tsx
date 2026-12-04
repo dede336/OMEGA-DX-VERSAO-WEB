@@ -1,7 +1,6 @@
 import { Asset } from 'expo-asset';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { PointerEvent } from 'react';
-import { useLanguage } from '@/context/LanguageContext';
 import type { DigifarmIslandProps } from './DigifarmIsland';
 import { createDigiFarmDecorationScene } from './digifarmDecorationScene';
 import type { createDigifarmRenderer } from './digifarmRenderer';
@@ -37,13 +36,11 @@ export default function DigifarmIsland({
   const isDusk = farmHour >= 19 && farmHour < 20;
   const storm = weather === 'rain';
   const sky = storm ? (isNight ? NIGHT_OVERCAST : OVERCAST) : isNight ? NIGHT_SKY : isDawn ? DAWN_SKY : isDusk ? DUSK_SKY : DAY_SKY;
-  const { t } = useLanguage();
   const canvas = useRef<HTMLCanvasElement>(null);
   const [scene, setScene] = useState<ReturnType<typeof createDigifarmRenderer> | null>(null);
   const errorHandler = useRef(onError);
   errorHandler.current = onError;
   const [ready, setReady] = useState(false);
-  const [rotateWhenZoomed, setRotateWhenZoomed] = useState(false);
   const modelDecorations = useMemo(() => decorations?.filter((item) => hasDecorationModel(item.type)), [decorations]);
   const legacyDecorations = useMemo(() => decorations?.filter((item) => !hasDecorationModel(item.type)) ?? [], [decorations]);
   const previewType = preview?.type;
@@ -65,7 +62,6 @@ export default function DigifarmIsland({
   useEffect(() => { scene?.setHour(farmHour); }, [scene, farmHour]);
   useEffect(() => { scene?.setWeather(weather); }, [scene, weather]);
   useEffect(() => { scene?.setSeason(season); }, [scene, season]);
-  useEffect(() => { scene?.setRotateWhenZoomed(rotateWhenZoomed); }, [scene, rotateWhenZoomed]);
   useEffect(() => { scene?.setActors(actors); }, [scene, actors]);
   useEffect(() => { scene?.setNests(incubatorAsset, eggs, house); }, [scene, incubatorAsset, eggs, house]);
   useEffect(() => { scene?.setLegacyDecorations(legacyDecorations); }, [scene, legacyDecorations]);
@@ -128,7 +124,7 @@ export default function DigifarmIsland({
     <div style={{ position: 'relative', width: size, height: size, overflow: 'hidden', background: sky }}>
       <canvas ref={canvas} aria-label="DigiFarm"
         onPointerDown={(event) => {
-          if (!previewType || pointerId.current !== null) return;
+          if (!previewType || !event.isPrimary || event.button !== 0 || pointerId.current !== null) return;
           pointerId.current = event.pointerId;
           event.currentTarget.setPointerCapture(event.pointerId);
           updatePlacement(event);
@@ -141,22 +137,6 @@ export default function DigifarmIsland({
         position: 'absolute', inset: 0, width: '100%', height: '100%',
         cursor: ready ? (previewType ? 'crosshair' : 'grab') : 'wait', touchAction: 'none',
       }} />
-      {ready && (
-        <div style={{ display: 'flex', gap: 6, position: 'absolute', bottom: 13, right: 13, zIndex: 2 }}>
-          {!previewType && (
-            <button type="button" aria-pressed={rotateWhenZoomed} onClick={() => setRotateWhenZoomed((value) => !value)}
-              style={{ color: '#e2f7df', background: rotateWhenZoomed ? '#285768' : '#102c37', border: '1px solid #587f77', borderRadius: 5, padding: '6px 9px', cursor: 'pointer', fontSize: 11 }}>
-              {t(rotateWhenZoomed ? 'farm.pan' : 'farm.rotate', rotateWhenZoomed ? 'Arrastar' : 'Girar')}
-            </button>
-          )}
-          {(['front', 'top'] as const).map((view) => (
-            <button key={view} type="button" onClick={() => scene?.view(view)}
-              style={{ color: '#e2f7df', background: '#102c37', border: '1px solid #587f77', borderRadius: 5, padding: '6px 9px', cursor: 'pointer', fontSize: 11 }}>
-              {t(view === 'front' ? 'farm.frontView' : 'farm.topView')}
-            </button>
-          ))}
-        </div>
-      )}
     </div>
   );
 }

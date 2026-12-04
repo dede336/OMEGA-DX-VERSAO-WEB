@@ -1,6 +1,5 @@
 import { Text, Alert } from '@/components/localization/LocalizedNative';
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
-import Svg, { Line, Polygon } from 'react-native-svg';
 import { View, StyleSheet, Image, TouchableOpacity, Modal, FlatList, Pressable, Platform, ScrollView, Animated, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Feather } from '@expo/vector-icons';
@@ -12,8 +11,8 @@ import { CHARACTERS, PRE_ROOKIE_STAGE_RARITIES, RARITY_LABELS } from '@/constant
 import { GAME_MAPS } from '@/constants/fases';
 import { getCharacter, getFarmEvolutionTarget } from '@/constants/digimon';
 import { pixelStyle } from '@/constants/pixelStyle';
-import { CharacterAvatar, AnimatedEgg, getEggModelAsset } from '@/components/GameComponents';
-import { StaticAssetModel, getDigimonModelAsset } from '@/components/IdleDigimonAvatar';
+import { CharacterAvatar, getEggModelAsset } from '@/components/GameComponents';
+import { getDigimonModelAsset } from '@/components/IdleDigimonAvatar';
 import EvolutionAnimation from '@/components/EvolutionAnimation';
 import DigifarmIsland from '@/components/DigifarmIsland';
 import FarmCountryPicker from '@/components/FarmCountryPicker';
@@ -23,9 +22,8 @@ import FarmDecorationThumbnail from '@/components/FarmDecorationThumbnail';
 import { FARM_DECOR_MODELS } from '@/constants/farmDecor';
 import ENERGY_PILL_IMAGE from '@/constants/energyPillImage';
 import { useLanguage } from '@/context/LanguageContext';
-import { isAsfalto, snapAsfalto, resolveAsfaltoMeta, AsfaltoMeta, ASFALTO_GRID } from '@/utils/asfaltoAutoConnect';
+import { isAsfalto, snapAsfalto, resolveAsfaltoMeta, AsfaltoMeta } from '@/utils/asfaltoAutoConnect';
 
-const FARM_BG    = require('../../assets/images/digifarm-bg3.webp');
 const FARM_FRAME = require('../../assets/images/farm_frame_transparent.webp');
 const INCUBATOR_MODELS: Record<string, number> = {
   tamer_tai: require('../../assets/models/incubators/super_incubadora_tai.glb'),
@@ -35,7 +33,6 @@ const INCUBATOR_MODELS: Record<string, number> = {
   tamer_kari: require('../../assets/models/incubators/super_incubadora_kari.glb'),
   tamer_tk: require('../../assets/models/incubators/super_incubadora_tk.glb'),
 };
-const EGG_NEST   = require('../../assets/images/ninho.png');
 
 const FOOD_ITEMS: Record<string, { name: string; emoji: string; image: any }> = {
   food_apple:  { name: 'Maçã',       emoji: '🍎', image: require('../../assets/images/food_apple.webp') },
@@ -46,102 +43,14 @@ const FOOD_ITEMS: Record<string, { name: string; emoji: string; image: any }> = 
   food_pizza:  { name: 'Pizza',      emoji: '🍕', image: require('../../assets/images/food_pizza.webp') },
 };
 
-const SPEECH_PHRASES = [
-  'Vamos batalhar! ⚔️', 'Cuida de mim! 🥺', 'Boa sorte, Tamer!',
-  'Tô te esperando!', 'Estou ficando mais forte!', 'Treine comigo! 💪',
-  'Não me esquece! 😊', 'Proteja o Mundo Digital!',
-];
-const THOUGHT_PHRASES = [
-  'Quando vou evoluir?', 'Preciso ficar mais forte...', 'Que dia bonito hoje!',
-  'Saudades de batalhar...', 'O Mundo Digital é incrível!', 'Será que tem comida?',
-  'Meu Tamer é o melhor!', 'Quero ficar mais forte...',
-];
-const HUNGRY_SPEECH = ['Estou com fome! 🍔', 'Me alimenta! 😢', 'Barriga vazia... 😭'];
-const HUNGRY_THOUGHT = ['Será que tem comida?', 'Faz tempo que não como...', 'Que fominha...'];
-const BATTLE_SPEECH = ['Bora batalhar! ⚔️', 'Quero lutar!', 'Me leva pra batalha! ⚡'];
-const EMOJI_ONLY = ['⚡', '🔥', '💧', '🌿', '❄️', '🌟', '💫', '✨', '😴', '🎵', '🌈', '💪'];
-const SAT_EMOJIS_HIGH = ['😊', '❤️', '🌟', '😁', '✨'];
-const SAT_EMOJIS_MID  = ['😐', '🙂', '😌'];
-const SAT_EMOJIS_LOW  = ['😕', '😢', '😟'];
-const SAT_EMOJIS_VLOW = ['😤', '💔', '😫'];
-
-// ── Sistema de interações entre Digimons ─────────────────────────────────────
-const INTIMACY_OPENERS = [
-  'Treina comigo? 💪', 'É bom ter você aqui! 😊',
-  'Você é incrível! 🌟', 'Somos da mesma alma! ✨',
-  'Vamos explorar juntos? 🌿', 'Fico feliz com você por perto! 😁',
-  'Podemos evoluir juntos! 💫', 'Você é meu parceiro! ❤️',
-];
-const INTIMACY_RESPONSES = [
-  'Com certeza! 😁', 'Obrigado! ❤️',
-  'Você também! 🌟', 'Bora! ✨',
-  'Vamos juntos! 💪', 'Sempre! 😊',
-  'Conte comigo! 🤝', 'Somos imbatíveis! 🔥',
-];
-const RIVALRY_OPENERS = [
-  'Eu sou mais forte! 😤', 'Vou te superar! ⚔️',
-  'Nunca vou perder pra você!', 'Me desafia? 😏',
-  'Sou melhor que você! 💢', 'Um dia vou te vencer! ⚡',
-  'Não subestima! 😤', 'A batalha entre nós vai rolar!',
-];
-const RIVALRY_RESPONSES = [
-  'Pode tentar! ⚡', 'Sonhe mais! 😎',
-  'Tá bom de ver! 😤', 'Não é bem assim... 😒',
-  'Quando quiser! 😏', 'Você vai se arrepender!',
-  'Estou pronto! ⚔️', 'Provado em batalha! 💪',
-];
-const NEUTRAL_OPENERS = [
-  'Olá, vizinho! 👋', 'Como foi o dia? 🌤️',
-  'Viu o Tamer hoje? 😊', 'Que lugar bonito!',
-  'Tudo tranquilo? 😌', 'Tô gostando daqui! 🌈',
-  'Que saudade de batalhar...', 'Vai ter comida hoje?',
-];
-const NEUTRAL_RESPONSES = [
-  'Tudo bem! 😌', 'Foi ótimo! 🙂',
-  'Vi sim! 🙂', 'É mesmo! 🌈',
-  'Por aqui também! 😊', 'Comigo tá tudo bem!',
-  'Saudade mesmo... ⚔️', 'Espero que sim! 🍔',
-];
-
-const ELEMENT_RIVAL_PAIRS: [string, string][] = [
-  ['FIRE', 'WATER'], ['FIRE', 'ICE'], ['FIRE', 'PLANT'],
-  ['LIGHT', 'DARK'], ['LIGHTNING', 'EARTH'], ['WIND', 'EARTH'],
-];
-const ATTRIBUTE_RIVAL_PAIRS: [string, string][] = [
-  ['VC', 'VR'], ['VR', 'DA'], ['DA', 'VC'],
-];
-
-function getRelationship(
-  attrA: string | undefined, elemA: string | undefined,
-  attrB: string | undefined, elemB: string | undefined,
-): 'intimacy' | 'rivalry' | 'neutral' {
-  const sameElem = elemA && elemB && elemA === elemB;
-  const sameAttr = attrA && attrB && attrA === attrB;
-  if (sameElem || sameAttr) return 'intimacy';
-
-  const elemRival = ELEMENT_RIVAL_PAIRS.some(
-    ([a, b]) => (elemA === a && elemB === b) || (elemA === b && elemB === a)
-  );
-  const attrRival = ATTRIBUTE_RIVAL_PAIRS.some(
-    ([a, b]) => (attrA === a && attrB === b) || (attrA === b && attrB === a)
-  );
-  if (elemRival || attrRival) return 'rivalry';
-
-  return 'neutral';
-}
-
-function pick<T>(arr: T[]): T { return arr[Math.floor(Math.random() * arr.length)]; }
-
 const FARM_CANVAS_W = 1586;
 const FARM_CANVAS_H = 992;
-const FARM_VIEW_H   = 530;
 
 const GREEN = { minX: 100, maxX: 1100, minY: 380, maxY: 870 };
 
-const DECO_CATALOG: Record<string, { name: string; image: any; displayW: number; displayH: number; solidW: number; solidH: number; iso?: boolean; mirror?: boolean }> = {
+const DECO_CATALOG: Record<string, { name: string; displayW: number; displayH: number; solidW: number; solidH: number; iso?: boolean; mirror?: boolean }> = {
   house: {
     name: 'Casa',
-    image: require('../../assets/images/deco_house.webp'),
     displayW: 290,
     displayH: 180,
     solidW: 220,
@@ -150,63 +59,51 @@ const DECO_CATALOG: Record<string, { name: string; image: any; displayW: number;
   // ── Asfalto ─────────────────────────────────────────────────────────────────
   asfalto_curva1: {
     name: 'Asfalto Curva',
-    image: require('../../assets/images/deco_asfalto_curva1.webp'),
     displayW: 48, displayH: 48, solidW: 0, solidH: 0, iso: true,
   },
   asfalto_curva2: {
     name: 'Asfalto Curva 2',
-    image: require('../../assets/images/deco_asfalto_curva2.webp'),
     displayW: 48, displayH: 48, solidW: 0, solidH: 0, iso: true,
   },
   asfalto_curva3: {
     name: 'Asfalto Curva 3',
-    image: require('../../assets/images/deco_asfalto_curva3.webp'),
     displayW: 48, displayH: 48, solidW: 0, solidH: 0, iso: true,
   },
   asfalto_curva4: {
     name: 'Asfalto Curva 4',
-    image: require('../../assets/images/deco_asfalto_curva4.webp'),
     displayW: 48, displayH: 48, solidW: 0, solidH: 0, iso: true,
   },
   asfalto_h1: {
     name: 'Asfalto Horizontal',
-    image: require('../../assets/images/deco_asfalto_h1.webp'),
     displayW: 48, displayH: 48, solidW: 0, solidH: 0, iso: true,
   },
   asfalto_h2: {
     name: 'Asfalto Horizontal 2',
-    image: require('../../assets/images/deco_asfalto_h2.webp'),
     displayW: 48, displayH: 48, solidW: 0, solidH: 0, iso: true,
   },
   asfalto_v1: {
     name: 'Asfalto Vertical',
-    image: require('../../assets/images/deco_asfalto_v1.webp'),
     displayW: 48, displayH: 48, solidW: 0, solidH: 0, iso: true,
   },
   asfalto_v2: {
     name: 'Asfalto Vertical 2',
-    image: require('../../assets/images/deco_asfalto_v2.webp'),
     displayW: 48, displayH: 48, solidW: 0, solidH: 0, iso: true,
   },
   asfalto_t: {
     name: 'Asfalto em T',
-    image: require('../../assets/images/deco_asfalto_t.webp'),
     displayW: 48, displayH: 48, solidW: 0, solidH: 0, iso: true,
   },
   // ── Cerca ───────────────────────────────────────────────────────────────────
   fence: {
     name: 'Cerca',
-    image: require('../../assets/images/deco_fence.webp'),
     displayW: 80, displayH: 60, solidW: 70, solidH: 22, iso: true,
   },
   fence_mirror: {
     name: 'Cerca (Espelhada)',
-    image: require('../../assets/images/deco_fence.webp'),
     displayW: 80, displayH: 60, solidW: 70, solidH: 22, iso: true, mirror: true,
   },
   bush: {
     name: 'Arbustos',
-    image: require('../../assets/images/deco_bush.webp'),
     displayW: 120, displayH: 65, solidW: 100, solidH: 35,
   },
   ...FARM_DECOR_MODELS,
@@ -301,10 +198,7 @@ function computeSatisfaction(
   return Math.max(0, Math.min(100, sat));
 }
 
-function getSatisfactionEmoji(sat: number) {
-  const arr = sat >= 80 ? SAT_EMOJIS_HIGH : sat >= 50 ? SAT_EMOJIS_MID : sat >= 30 ? SAT_EMOJIS_LOW : SAT_EMOJIS_VLOW;
-  return arr[Math.floor(Math.random() * arr.length)];
-}
+
 
 function getSuggestedMap(level: number, customMaps: any[]) {
   const all = [...GAME_MAPS, ...customMaps];
@@ -349,7 +243,6 @@ function startWander(
   step();
 }
 
-type BubbleData = { text: string; type: 'speech' | 'thought' | 'emoji'; key: number } | null;
 type FarmRewardFloat = { key: string; image: any; amount: number; anim: Animated.Value };
 
 export default function DigifarmScreen() {
@@ -372,25 +265,8 @@ export default function DigifarmScreen() {
   const apiUrl = getApiUrl();
   const { t } = useLanguage();
 
-  const topPad = Platform.OS === 'web' ? 67 : insets.top;
-  const botPad = Platform.OS === 'web' ? 20 : insets.bottom + 20;
   const viewW = Math.min(screenW - 24, 396);
   const frameH = viewW;
-  // Escala base do mapa
-  const baseScale = viewW / 500;
-  const MIN_ZOOM = 0.6;
-  const MAX_ZOOM = 3.5;
-  const [userZoom, setUserZoom] = useState(1.0);
-  const userZoomRef = useRef(1.0);
-  const effectiveScale = baseScale * userZoom;
-  // Centro do canvas → centro do frame
-  const initialOffX = (viewW - FARM_CANVAS_W) / 2;
-  const initialOffY = (frameH - FARM_CANVAS_H) / 2;
-  // Limites de panning (canvas nunca descobre borda do frame)
-  const panMinX = viewW - (FARM_CANVAS_W / 2) * (1 + effectiveScale);
-  const panMaxX = (FARM_CANVAS_W / 2) * (effectiveScale - 1);
-  const panMinY = frameH - (FARM_CANVAS_H / 2) * (1 + effectiveScale);
-  const panMaxY = (FARM_CANVAS_H / 2) * (effectiveScale - 1);
   const maxSlots = maxFarmSlots(tamerLevel);
   const activeFarmSlots = farmSlots.slice(0, maxSlots);
   const activeNurserySlots = farmNurserySlots.slice(0, maxSlots);
@@ -413,64 +289,24 @@ export default function DigifarmScreen() {
   const [feedModalOpen, setFeedModalOpen] = useState(false);
   const [battleConfirmModal, setBattleConfirmModal] = useState<{ mapId: string; stageIndex: number; mapName: string } | null>(null);
   const [rewardModal, setRewardModal] = useState<{ label: string } | null>(null);
-  const [bubbles, setBubbles] = useState<BubbleData[]>(Array(10).fill(null));
 
   const [farmTab, setFarmTab] = useState<'digimons' | 'decoracao'>('digimons');
   const [placingDecoType, setPlacingDecoType] = useState<string | null>(null);
   const [movingDecoId, setMovingDecoId] = useState<string | null>(null);
-  const [selectedDecoId, setSelectedDecoId] = useState<string | null>(null);
   const [asfaltoPreviewMeta, setAsfaltoPreviewMeta] = useState<AsfaltoMeta | null>(null);
   const [placingValid, setPlacingValid] = useState(true);
   const [previewPosition, setPreviewPosition] = useState({ x: FARM_CANVAS_W / 2, y: FARM_CANVAS_H / 2 });
   const movingDecoIdRef = useRef<string | null>(null);
   const placingDecoTypeRef = useRef<string | null>(null);
-  const farmViewRef = useRef<any>(null);
-  const farmViewPos = useRef({ left: 0, top: 0 });
-  const decoAnimPos = useRef(new Animated.ValueXY({ x: FARM_CANVAS_W / 2, y: FARM_CANVAS_H / 2 })).current;
   const placingDecoPosRef = useRef<{ x: number; y: number }>({ x: FARM_CANVAS_W / 2, y: FARM_CANVAS_H / 2 });
   const isPlacing = placingDecoType !== null || movingDecoId !== null;
-  const [islandView, setIslandView] = useState(Platform.OS === 'web');
   const [islandUnavailable, setIslandUnavailable] = useState(false);
-  const showIsland = Platform.OS === 'web' && (islandView || isPlacing) && !islandUnavailable;
+  const showIsland = Platform.OS === 'web' && !islandUnavailable;
   const onIslandError = useCallback(() => setIslandUnavailable(true), []);
-  const isoGridCells = useMemo(() => {
-    const g = ASFALTO_GRID;
-    const cells: { key: string; left: number; top: number }[] = [];
-    for (let i = 0; i * g <= FARM_CANVAS_W + g; i++) {
-      for (let j = 0; j * g <= FARM_CANVAS_H + g; j++) {
-        cells.push({ key: `gc${i}_${j}`, left: i * g - g / 2, top: j * g - g / 2 });
-      }
-    }
-    return cells;
-  }, []);
-  // Drag-to-move state
-  const decoLongPressTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const dragDecoState = useRef<{ id: string; active: boolean; startX: number; startY: number } | null>(null);
 
   // ── Day/Night + Weather ───────────────────────────────────────────────────
   const [farmTime, setFarmTime] = useState(() => new Date());
   const [weather, setWeather] = useState<'clear' | 'rain' | 'snow'>('clear');
-  const RAIN_CNT = 220;
-  const SNOW_CNT = 150;
-  const rainAnims = useMemo(() => Array.from({ length: RAIN_CNT }, () => new Animated.Value(0)), []);
-  const rainCfg = useMemo(() => Array.from({ length: RAIN_CNT }, (_, i) => ({
-    x: ((i * 137) % FARM_CANVAS_W),
-    dur: 230 + ((i * 37) % 220),
-    del: (i * 29) % 700,
-    len: 18 + ((i * 17) % 28),
-    w: i % 7 === 0 ? 2 : 1,
-    drift: 28 + ((i * 11) % 32),
-    op: parseFloat((0.62 + ((i * 19) % 35) / 100).toFixed(2)),
-  })), []);
-  const snowAnims = useMemo(() => Array.from({ length: SNOW_CNT }, () => new Animated.Value(0)), []);
-  const snowCfg = useMemo(() => Array.from({ length: SNOW_CNT }, (_, i) => ({
-    x: ((i * 149) % FARM_CANVAS_W),
-    dur: 2200 + ((i * 113) % 3600),
-    del: (i * 71) % 1800,
-    sz: 3 + (i % 5),
-    drift: 10 + ((i * 23) % 36),
-    op: parseFloat((0.72 + ((i * 17) % 28) / 100).toFixed(2)),
-  })), []);
   const farmHour = farmTime.getHours() + farmTime.getMinutes() / 60;
   const [seasonPreview, setSeasonPreview] = useState<FarmSeason | 'auto'>('auto');
   const automaticSeason = getFarmSeason(user?.countryCode, farmTime);
@@ -478,17 +314,6 @@ export default function DigifarmScreen() {
   const seasonLabels: Record<FarmSeason | 'auto', string> = {
     auto: 'Auto', spring: 'Primavera', summer: 'Verão', autumn: 'Outono', winter: 'Inverno',
   };
-  const sunParams = useMemo(() => {
-    const h = farmHour;
-    if (h < 5 || h >= 20) return { ox: 0, oy: 3, op: 0.12 };
-    if (h < 6) { const t = h - 5; return { ox: -16 * (1 - t), oy: 4, op: 0.14 + t * 0.06 }; }
-    if (h >= 19) { const t = h - 19; return { ox: 16 * t, oy: 4, op: 0.2 - t * 0.07 }; }
-    const t = (h - 6) / 6;
-    const elev = Math.sin(Math.PI * t / 2);
-    const len = 26 * (1 - elev * 0.82);
-    const ang = (t - 1) * (Math.PI / 2);
-    return { ox: Math.sin(ang) * len * 0.6, oy: len * 0.22 + 2, op: 0.2 + elev * 0.15 };
-  }, [farmHour]);
   const skyTint = useMemo(() => {
     const h = farmHour;
     if (h >= 9 && h < 17) return null;
@@ -501,39 +326,12 @@ export default function DigifarmScreen() {
   const weatherIcon = weather === 'rain' ? '🌧' : weather === 'snow' ? '❄️' : (skyTint ? '🌅' : '☀️');
   const timeLabel = `${String(farmTime.getHours()).padStart(2, '0')}:${String(farmTime.getMinutes()).padStart(2, '0')}`;
 
-  const bubbleOpaqs = useRef(Array.from({ length: 10 }, () => new Animated.Value(0))).current;
-  const bubbleTransY = useRef(Array.from({ length: 10 }, () => new Animated.Value(0))).current;
 
   const digiAnims = useRef(
     Array.from({ length: 10 }, (_, i) => new Animated.ValueXY({ x: SLOT_STARTS[i].x, y: SLOT_STARTS[i].y }))
   ).current;
   const digiScaleX = useRef(Array.from({ length: 10 }, () => new Animated.Value(1))).current;
   const digiCurrentPos = useRef(SLOT_STARTS.map((s) => ({ x: s.x, y: s.y }))).current;
-
-  // ── Panning + Zoom do mapa ───────────────────────────────────────────────
-  const canvasOffset = useRef(new Animated.ValueXY({ x: initialOffX, y: initialOffY })).current;
-  const basePos = useRef({ x: initialOffX, y: initialOffY });
-  const touchStart = useRef<{ x: number; y: number } | null>(null);
-  const pinchRef = useRef<{ active: boolean; initDist: number; initScale: number } | null>(null);
-  const _panDummy1 = useRef(0);
-  const _panDummy2 = useRef(0);
-
-  function applyZoom(newZoom: number) {
-    const z = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, newZoom));
-    userZoomRef.current = z;
-    setUserZoom(z);
-    const eff = baseScale * z;
-    const pMinX = viewW - (FARM_CANVAS_W / 2) * (1 + eff);
-    const pMaxX = (FARM_CANVAS_W / 2) * (eff - 1);
-    const pMinY = frameH - (FARM_CANVAS_H / 2) * (1 + eff);
-    const pMaxY = (FARM_CANVAS_H / 2) * (eff - 1);
-    const cx = (canvasOffset.x as any).__getValue();
-    const cy = (canvasOffset.y as any).__getValue();
-    canvasOffset.setValue({
-      x: Math.max(pMinX, Math.min(pMaxX, cx)),
-      y: Math.max(pMinY, Math.min(pMaxY, cy)),
-    });
-  }
 
   const cartaBounce = useRef(new Animated.Value(0)).current;
 
@@ -560,57 +358,6 @@ export default function DigifarmScreen() {
     const wxTimer = setInterval(pickWx, 8 * 60_000);
     return () => { clearInterval(timeTimer); clearInterval(wxTimer); };
   }, []);
-
-  useEffect(() => {
-    const loops: Animated.CompositeAnimation[] = [];
-    rainAnims.forEach(a => { a.stopAnimation(); a.setValue(0); });
-    snowAnims.forEach(a => { a.stopAnimation(); a.setValue(0); });
-    if (weather === 'rain') {
-      rainAnims.forEach((anim, i) => {
-        const c = rainCfg[i];
-        const loop = Animated.loop(
-          Animated.sequence([
-            Animated.delay(c.del),
-            Animated.timing(anim, { toValue: 1, duration: c.dur, useNativeDriver: false }),
-            Animated.timing(anim, { toValue: 0, duration: 1, useNativeDriver: false }),
-          ])
-        );
-        loop.start();
-        loops.push(loop);
-      });
-    } else if (weather === 'snow') {
-      snowAnims.forEach((anim, i) => {
-        const c = snowCfg[i];
-        const loop = Animated.loop(
-          Animated.sequence([
-            Animated.delay(c.del),
-            Animated.timing(anim, { toValue: 1, duration: c.dur, useNativeDriver: false }),
-            Animated.timing(anim, { toValue: 0, duration: 1, useNativeDriver: false }),
-          ])
-        );
-        loop.start();
-        loops.push(loop);
-      });
-    }
-    return () => loops.forEach((loop) => loop.stop());
-  }, [weather]);
-
-  // ── Initial hunger bubbles on mount ──────────────────────────────────────────
-  useEffect(() => {
-    if (activeFarmSlots.length === 0) return;
-    const timers: ReturnType<typeof setTimeout>[] = [];
-    roamingSlots.forEach((ownedId, slotIdx) => {
-      const lf = farmLastFeed[ownedId] ?? 0;
-      const hungry = lf === 0 || (Date.now() - lf) >= 4 * 3600000;
-      if (hungry) {
-        const t = setTimeout(() => {
-          triggerBubble(slotIdx, HUNGRY_SPEECH[Math.floor(Math.random() * HUNGRY_SPEECH.length)], 'speech');
-        }, 1500 + slotIdx * 1200);
-        timers.push(t);
-      }
-    });
-    return () => timers.forEach(clearTimeout);
-  }, [activeFarmSlots.join(',')]);
 
   // ── Solid obstacles: decorations + occupied incubator nests ───────────────
   const islandDecorations = useMemo(() => farmDecorations
@@ -693,149 +440,6 @@ export default function DigifarmScreen() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [roamingSlots.length, decoKey]);
 
-  // ── Bubble trigger ──────────────────────────────────────────────────────────
-  const triggerBubble = useCallback((slotIdx: number, text: string, type: 'speech' | 'thought' | 'emoji') => {
-    setBubbles((prev) => {
-      const next = [...prev];
-      next[slotIdx] = { text, type, key: Date.now() };
-      return next;
-    });
-    bubbleOpaqs[slotIdx].setValue(0);
-    bubbleTransY[slotIdx].setValue(0);
-    Animated.sequence([
-      Animated.parallel([
-        Animated.timing(bubbleOpaqs[slotIdx], { toValue: 1, duration: 300, useNativeDriver: false }),
-        Animated.timing(bubbleTransY[slotIdx], { toValue: -12, duration: 2800, useNativeDriver: false }),
-      ]),
-      Animated.timing(bubbleOpaqs[slotIdx], { toValue: 0, duration: 500, useNativeDriver: false }),
-    ]).start(() => {
-      setBubbles((prev) => { const n = [...prev]; n[slotIdx] = null; return n; });
-    });
-  }, []);
-
-  useEffect(() => {
-    if (activeFarmSlots.length === 0) return;
-    const timers: ReturnType<typeof setTimeout>[] = [];
-
-    roamingSlots.forEach((ownedId, slotIdx) => {
-      function schedule() {
-        const delay = 18000 + Math.random() * 27000;
-        const t = setTimeout(() => {
-          const now = Date.now();
-          const lastFeed = farmLastFeed[ownedId] ?? 0;
-          const hungry = lastFeed > 0 && (now - lastFeed) > 4 * 3600000;
-          const req = farmBattleRequests[ownedId];
-          const hasBattle = req && !req.fulfilled;
-
-          const roll = Math.random();
-          if (hungry && roll < 0.4) {
-            const pool = roll < 0.2 ? HUNGRY_SPEECH : HUNGRY_THOUGHT;
-            const type = roll < 0.2 ? 'speech' : 'thought';
-            triggerBubble(slotIdx, pool[Math.floor(Math.random() * pool.length)], type);
-          } else if (hasBattle && roll < 0.6) {
-            triggerBubble(slotIdx, BATTLE_SPEECH[Math.floor(Math.random() * BATTLE_SPEECH.length)], 'speech');
-          } else if (roll < 0.25) {
-            triggerBubble(slotIdx, EMOJI_ONLY[Math.floor(Math.random() * EMOJI_ONLY.length)], 'emoji');
-          } else if (roll < 0.6) {
-            triggerBubble(slotIdx, SPEECH_PHRASES[Math.floor(Math.random() * SPEECH_PHRASES.length)], 'speech');
-          } else {
-            triggerBubble(slotIdx, THOUGHT_PHRASES[Math.floor(Math.random() * THOUGHT_PHRASES.length)], 'thought');
-          }
-          schedule();
-        }, delay);
-        timers.push(t);
-      }
-      schedule();
-    });
-
-    return () => timers.forEach(clearTimeout);
-  }, [roamingSlots.length, farmLastFeed, farmBattleRequests]);
-
-  // ── Interações sociais entre Digimons ───────────────────────────────────────
-  const triggerInteraction = useCallback(() => {
-    const occupiedSlots = activeFarmSlots
-      .map((ownedId, idx) => ({ ownedId, idx }))
-      .filter(({ ownedId }) => !!ownedId);
-    if (occupiedSlots.length < 2) return;
-
-    const shuffled = [...occupiedSlots].sort(() => Math.random() - 0.5);
-    const slotA = shuffled[0];
-    const slotB = shuffled[1];
-
-    const ownedA = collection.find((c) => c.ownedId === slotA.ownedId);
-    const ownedB = collection.find((c) => c.ownedId === slotB.ownedId);
-    const charA = ownedA ? (getCharacter(ownedA.characterId) ?? CHARACTERS[ownedA.characterId]) : null;
-    const charB = ownedB ? (getCharacter(ownedB.characterId) ?? CHARACTERS[ownedB.characterId]) : null;
-
-    const rel = getRelationship(
-      charA?.attribute, charA?.element,
-      charB?.attribute, charB?.element,
-    );
-
-    let opener: string;
-    let response: string;
-    let openerType: 'speech' | 'thought';
-    let responseType: 'speech' | 'thought';
-
-    if (rel === 'intimacy') {
-      opener   = pick(INTIMACY_OPENERS);
-      response = pick(INTIMACY_RESPONSES);
-      openerType   = 'speech';
-      responseType = 'speech';
-    } else if (rel === 'rivalry') {
-      opener   = pick(RIVALRY_OPENERS);
-      response = pick(RIVALRY_RESPONSES);
-      openerType   = 'speech';
-      responseType = 'speech';
-    } else {
-      opener   = pick(NEUTRAL_OPENERS);
-      response = pick(NEUTRAL_RESPONSES);
-      openerType   = Math.random() < 0.5 ? 'speech' : 'thought';
-      responseType = 'speech';
-    }
-
-    triggerBubble(slotA.idx, opener, openerType);
-    const responseTimer = setTimeout(() => {
-      triggerBubble(slotB.idx, response, responseType);
-    }, 2800);
-    return responseTimer;
-  }, [activeFarmSlots, collection, triggerBubble]);
-
-  const interactionTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  useEffect(() => {
-    if (activeFarmSlots.filter(Boolean).length < 2) return;
-    let pending: ReturnType<typeof setTimeout> | null = null;
-
-    function schedule() {
-      const delay = 30000 + Math.random() * 30000;
-      pending = setTimeout(() => {
-        const inner = triggerInteraction();
-        if (inner) interactionTimerRef.current = inner;
-        schedule();
-      }, delay);
-    }
-    schedule();
-
-    return () => {
-      if (pending) clearTimeout(pending);
-      if (interactionTimerRef.current) clearTimeout(interactionTimerRef.current);
-    };
-  }, [activeFarmSlots.filter(Boolean).length, triggerInteraction]);
-
-  // ── Screen → canvas coordinate conversion ───────────────────────────────────
-  function screenToCanvas(px: number, py: number) {
-    const offX = (canvasOffset.x as any).__getValue();
-    const offY = (canvasOffset.y as any).__getValue();
-    const cx = FARM_CANVAS_W / 2;
-    const cy = FARM_CANVAS_H / 2;
-    const eff = baseScale * userZoomRef.current;
-    return {
-      x: clamp((px - farmViewPos.current.left - offX - cx) / eff + cx, 100, FARM_CANVAS_W - 100),
-      y: clamp((py - farmViewPos.current.top - offY - cy) / eff + cy, 100, FARM_CANVAS_H - 100),
-    };
-  }
-
   function checkDecoOverlap(type: string, x: number, y: number, excludeId?: string): boolean {
     const cat = DECO_CATALOG[type];
     if (!cat) return false;
@@ -866,7 +470,6 @@ export default function DigifarmScreen() {
     const sx = needsSnap ? snapAsfalto(x) : x;
     const sy = needsSnap ? snapAsfalto(y) : y;
     placingDecoPosRef.current = { x: sx, y: sy };
-    decoAnimPos.setValue({ x: sx, y: sy });
     if (Platform.OS === 'web') setPreviewPosition({ x: sx, y: sy });
     const excl = hintExcludeId ?? movingDecoIdRef.current ?? undefined;
     if (t) {
@@ -883,9 +486,6 @@ export default function DigifarmScreen() {
   }
 
   function enterDecoPlacement(type: string, decoId?: string) {
-    farmViewRef.current?.measureInWindow((fx: number, fy: number) => {
-      farmViewPos.current = { left: fx, top: fy };
-    });
     if (decoId) {
       const deco = farmDecorations.find((d) => d.id === decoId);
       const pos = deco ? { x: deco.x, y: deco.y } : { x: FARM_CANVAS_W / 2, y: FARM_CANVAS_H / 2 };
@@ -899,7 +499,6 @@ export default function DigifarmScreen() {
       setPlacingDecoType(type);
       setDecoPos(FARM_CANVAS_W / 2, FARM_CANVAS_H / 2, type);
     }
-    setSelectedDecoId(null);
     setFarmTab('digimons');
   }
 
@@ -997,25 +596,20 @@ export default function DigifarmScreen() {
     if (selectedFarmDigi === ownedId) setSelectedFarmDigi(null);
   }
 
-  function handleDigimonPress(ownedId: string, slotIdx: number) {
+  function handleDigimonPress(ownedId: string) {
     setSelectedFarmDigi((prev) => (prev === ownedId ? null : ownedId));
-    const sat = computeSatisfaction(ownedId, farmLastFeed, farmBattleRequests);
     const lf = farmLastFeed[ownedId] ?? 0;
     const hungry = lf === 0 || (Date.now() - lf) >= 4 * 3600000;
     const req = farmBattleRequests[ownedId];
 
     if (hungry) {
-      triggerBubble(slotIdx, HUNGRY_SPEECH[Math.floor(Math.random() * HUNGRY_SPEECH.length)], 'speech');
       setTimeout(() => setFeedModalOpen(true), 400);
     } else if (req && !req.fulfilled) {
-      triggerBubble(slotIdx, BATTLE_SPEECH[Math.floor(Math.random() * BATTLE_SPEECH.length)], 'speech');
       const owned = collection.find((c) => c.ownedId === ownedId);
       if (owned) {
         const map = getSuggestedMap(owned.level, customGameMaps);
         if (map) setTimeout(() => setBattleConfirmModal(map), 400);
       }
-    } else {
-      triggerBubble(slotIdx, getSatisfactionEmoji(sat), 'emoji');
     }
   }
 
@@ -1123,11 +717,6 @@ export default function DigifarmScreen() {
     const ok = feedFarmDigimon(selectedFarmDigi, foodId);
     if (ok) {
       setFeedModalOpen(false);
-      triggerBubble(
-        roamingSlots.indexOf(selectedFarmDigi),
-        '😋 Hmm, delicioso!',
-        'speech'
-      );
     }
   }
 
@@ -1182,30 +771,11 @@ export default function DigifarmScreen() {
           paddingBottom: insets.bottom + 120,
           minHeight: frameH + 420,
         }}
-        showsVerticalScrollIndicator={true}
+        showsVerticalScrollIndicator={false}
+        showsHorizontalScrollIndicator={false}
         nestedScrollEnabled={true}
         keyboardShouldPersistTaps="handled"
       >
-
-        {Platform.OS === 'web' && !isPlacing && (
-          islandUnavailable ? <Text style={styles.islandError}>{t('farm.islandError')}</Text> : (
-            <View style={[styles.tabRow, { width: viewW }]}>
-              {[true, false].map((useIsland) => (
-                <TouchableOpacity
-                  key={String(useIsland)}
-                  accessibilityRole="button"
-                  accessibilityState={{ selected: islandView === useIsland }}
-                  onPress={() => setIslandView(useIsland)}
-                  style={[styles.tabBtn, islandView === useIsland && styles.tabBtnActive]}
-                >
-                  <Text style={[styles.tabBtnText, islandView === useIsland && styles.tabBtnTextActive]}>
-                    {t(useIsland ? 'farm.islandView' : 'farm.manageView')}
-                  </Text>
-                </TouchableOpacity>
-              ))}
-            </View>
-          )
-        )}
 
         {showIsland && !isPlacing && user?.isAdmin && (
           <View style={[styles.tabRow, { width: viewW, flexWrap: 'wrap' }]}>
@@ -1233,532 +803,9 @@ export default function DigifarmScreen() {
           clamp(x * (FARM_CANVAS_W - 200) + 100, GREEN.minX, GREEN.maxX),
           clamp(y * (FARM_CANVAS_H - 200) + 100, GREEN.minY, GREEN.maxY),
         )} tamerId={tamerId} actors={islandActors} eggs={islandEggs} incubatorAsset={INCUBATOR_MODELS[tamerId ?? ''] ?? INCUBATOR_MODELS.tamer_tai} /> : (
-        <View
-          ref={farmViewRef}
-          style={[
-            { width: viewW, height: frameH, overflow: 'hidden' },
-            Platform.OS === 'web' ? { touchAction: 'none' } as any : {},
-          ]}
-          onStartShouldSetResponder={() => true}
-          onMoveShouldSetResponder={() => true}
-          onResponderGrant={(e) => {
-            const touches = e.nativeEvent.touches;
-            if (touches && touches.length >= 2) {
-              if (decoLongPressTimer.current) clearTimeout(decoLongPressTimer.current);
-              const dist = Math.hypot(
-                touches[0].pageX - touches[1].pageX,
-                touches[0].pageY - touches[1].pageY,
-              );
-              pinchRef.current = { active: true, initDist: dist, initScale: userZoomRef.current };
-              touchStart.current = null;
-              return;
-            }
-            pinchRef.current = null;
-            const touch = touches?.[0] ?? e.nativeEvent;
-            if (isPlacing) {
-              farmViewRef.current?.measureInWindow((fx: number, fy: number) => {
-                farmViewPos.current = { left: fx, top: fy };
-                const pos = screenToCanvas(touch.pageX, touch.pageY);
-                setDecoPos(pos.x, pos.y);
-              });
-            } else {
-              touchStart.current = { x: touch.pageX, y: touch.pageY };
-              basePos.current = {
-                x: (canvasOffset.x as any).__getValue(),
-                y: (canvasOffset.y as any).__getValue(),
-              };
-            }
-          }}
-          onResponderMove={(e) => {
-            const touches = e.nativeEvent.touches;
-
-            // ── Pinch zoom (2 fingers) ─────────────────────────────────
-            if (touches && touches.length >= 2 && pinchRef.current?.active) {
-              const dist = Math.hypot(
-                touches[0].pageX - touches[1].pageX,
-                touches[0].pageY - touches[1].pageY,
-              );
-              const ratio = dist / pinchRef.current.initDist;
-              applyZoom(pinchRef.current.initScale * ratio);
-              return;
-            }
-
-            // ── Transition: 2 fingers → 1 finger ──────────────────────
-            // After a pinch the responder is still held but touchStart is null.
-            // Re-anchor so the next move is interpreted as a pan, not a jump.
-            if (pinchRef.current) {
-              pinchRef.current = null;
-              const t = touches?.[0] ?? e.nativeEvent;
-              touchStart.current = { x: t.pageX, y: t.pageY };
-              basePos.current = {
-                x: (canvasOffset.x as any).__getValue(),
-                y: (canvasOffset.y as any).__getValue(),
-              };
-              return;
-            }
-
-            const touch = touches?.[0] ?? e.nativeEvent;
-
-            if (isPlacing) {
-              const pos = screenToCanvas(touch.pageX, touch.pageY);
-              setDecoPos(pos.x, pos.y);
-              return;
-            }
-
-            // If touchStart is still null for any reason, anchor now
-            if (!touchStart.current) {
-              touchStart.current = { x: touch.pageX, y: touch.pageY };
-              basePos.current = {
-                x: (canvasOffset.x as any).__getValue(),
-                y: (canvasOffset.y as any).__getValue(),
-              };
-              return;
-            }
-
-            // ── Pan ────────────────────────────────────────────────────
-            const dx = touch.pageX - touchStart.current.x;
-            const dy = touch.pageY - touchStart.current.y;
-            // Use userZoomRef for fresh limits — state may not have updated yet
-            const eff = baseScale * userZoomRef.current;
-            const pMinX = viewW - (FARM_CANVAS_W / 2) * (1 + eff);
-            const pMaxX = (FARM_CANVAS_W / 2) * (eff - 1);
-            const pMinY = frameH - (FARM_CANVAS_H / 2) * (1 + eff);
-            const pMaxY = (FARM_CANVAS_H / 2) * (eff - 1);
-            const nx = Math.max(pMinX, Math.min(pMaxX, basePos.current.x + dx));
-            const ny = Math.max(pMinY, Math.min(pMaxY, basePos.current.y + dy));
-            canvasOffset.setValue({ x: nx, y: ny });
-          }}
-          onResponderRelease={() => { touchStart.current = null; pinchRef.current = null; }}
-          onResponderTerminate={() => { touchStart.current = null; pinchRef.current = null; }}
-        >
-
-          <Animated.View style={[styles.farmCanvas, {
-            transform: [
-              { translateX: canvasOffset.x as any },
-              { translateY: canvasOffset.y as any },
-              { scale: effectiveScale },
-            ],
-          }]}>
-            <Image source={FARM_BG} style={styles.farmBgImg} resizeMode="cover" />
-
-            {/* ── Snap grid (horizontal + vertical lines) ── */}
-            {isPlacing && (() => {
-              const g = ASFALTO_GRID;
-              const W = FARM_CANVAS_W;
-              const H = FARM_CANVAS_H;
-              const lines: { x1: number; y1: number; x2: number; y2: number; k: string }[] = [];
-
-              // Vertical lines offset by g/2 so snap positions (multiples of g) land in cell centers
-              for (let x = -g / 2; x <= W + g / 2; x += g) {
-                lines.push({ x1: x, y1: 0, x2: x, y2: H, k: `v${x}` });
-              }
-              // Horizontal lines offset by g/2
-              for (let y = -g / 2; y <= H + g / 2; y += g) {
-                lines.push({ x1: 0, y1: y, x2: W, y2: y, k: `h${y}` });
-              }
-
-              return (
-                <View style={{ position: 'absolute', left: 0, top: 0, width: W, height: H, zIndex: 3, pointerEvents: 'none' }}>
-                  <Svg width={W} height={H}>
-                    {lines.map(({ x1, y1, x2, y2, k }) => (
-                      <Line key={k} x1={x1} y1={y1} x2={x2} y2={y2} stroke="rgba(255,255,255,0.55)" strokeWidth="1" />
-                    ))}
-                  </Svg>
-                </View>
-              );
-            })()}
-
-            {/* ── Placed decorations ────────────────────────────────── */}
-            {farmDecorations.map((d) => {
-              const cat = DECO_CATALOG[d.type];
-              if (!cat) return null;
-              const isMovingThis = movingDecoId === d.id;
-              return (
-                <View
-                  key={d.id}
-                  style={{
-                    position: 'absolute',
-                    left: d.x - cat.displayW / 2,
-                    top: d.y - cat.displayH / 2,
-                    width: cat.displayW,
-                    height: cat.displayH,
-                    opacity: isMovingThis ? 0.3 : 1,
-                    zIndex: 5,
-                    overflow: 'visible',
-                  }}
-                  onStartShouldSetResponder={() => !isPlacing}
-                  onMoveShouldSetResponder={() => dragDecoState.current?.id === d.id && (dragDecoState.current?.active ?? false)}
-                  onResponderTerminationRequest={() => false}
-                  onResponderGrant={(e) => {
-                    const touch = e.nativeEvent.touches?.[0] ?? e.nativeEvent;
-                    dragDecoState.current = { id: d.id, active: false, startX: touch.pageX, startY: touch.pageY };
-                    decoLongPressTimer.current = setTimeout(() => {
-                      if (dragDecoState.current?.id !== d.id) return;
-                      dragDecoState.current.active = true;
-                      farmViewRef.current?.measureInWindow((fx: number, fy: number) => {
-                        farmViewPos.current = { left: fx, top: fy };
-                      });
-                      movingDecoIdRef.current = d.id;
-                      placingDecoTypeRef.current = null;
-                      setMovingDecoId(d.id);
-                      const dd = farmDecorations.find((x) => x.id === d.id);
-                      if (dd) setDecoPos(dd.x, dd.y, d.type, d.id);
-                      setSelectedDecoId(null);
-                    }, 400);
-                  }}
-                  onResponderMove={(e) => {
-                    if (dragDecoState.current?.id !== d.id) return;
-                    const touch = e.nativeEvent.touches?.[0] ?? e.nativeEvent;
-                    if (!dragDecoState.current.active) {
-                      const dx = Math.abs(touch.pageX - dragDecoState.current.startX);
-                      const dy = Math.abs(touch.pageY - dragDecoState.current.startY);
-                      if (dx > 8 || dy > 8) {
-                        if (decoLongPressTimer.current) clearTimeout(decoLongPressTimer.current);
-                        dragDecoState.current = null;
-                      }
-                      return;
-                    }
-                    const pos = screenToCanvas(touch.pageX, touch.pageY);
-                    setDecoPos(pos.x, pos.y, d.type, d.id);
-                  }}
-                  onResponderRelease={() => {
-                    if (decoLongPressTimer.current) clearTimeout(decoLongPressTimer.current);
-                    const state = dragDecoState.current;
-                    dragDecoState.current = null;
-                    if (!state) return;
-                    if (state.active && state.id === d.id) {
-                      const { x, y } = placingDecoPosRef.current;
-                      if (!checkDecoOverlap(d.type, x, y, d.id)) {
-                        if (isAsfalto(d.type)) {
-                          moveAsfaltoAutoConnect(d.id, x, y);
-                        } else {
-                          moveFarmDecoration(d.id, x, y);
-                        }
-                      }
-                      movingDecoIdRef.current = null;
-                      setMovingDecoId(null);
-                      setPlacingValid(true);
-                    } else {
-                      setSelectedDecoId((prev) => prev === d.id ? null : d.id);
-                    }
-                  }}
-                >
-                  {/* Shadow */}
-                  {!isAsfalto(d.type) && (
-                    <View style={{
-                      position: 'absolute',
-                      left: cat.displayW / 2 + sunParams.ox * 0.2 - cat.displayW * 0.3,
-                      top: cat.displayH * 0.85 - cat.displayW * 0.3,
-                      width: cat.displayW * 0.6,
-                      height: cat.displayW * 0.6,
-                      borderRadius: cat.displayW * 0.3,
-                      backgroundColor: `rgba(0,0,0,${sunParams.op.toFixed(2)})`,
-                      transform: [{ scaleY: 0.28 }],
-                    }} />
-                  )}
-                  <Image
-                    source={cat.image}
-                    style={{
-                      width: cat.displayW,
-                      height: cat.displayH,
-                      // O PNG do pinheiro possui folga transparente na base.
-                      // Deslocamos apenas a arte para baixo, mantendo a âncora/colisão no chão.
-                      transform: [
-                        { translateY: d.type === 'tree_pine' ? 18 : 0 },
-                        { rotate: `${(d as any).rotation ?? 0}deg` },
-                        { scaleX: (cat.mirror || d.mirrored) ? -1 : 1 },
-                      ],
-                    }}
-                    resizeMode={cat.iso ? 'stretch' : 'contain'}
-                  />
-                  {selectedDecoId === d.id && !isPlacing && (
-                    <View style={styles.decoActionBubble}>
-                      <TouchableOpacity
-                        style={[styles.decoActionBtn, { backgroundColor: '#8b5cf6' }]}
-                        onPress={() => { mirrorFarmDecoration(d.id); setSelectedDecoId(null); }}
-                        activeOpacity={0.8}
-                      >
-                        <Text style={styles.decoActionBtnText}>↔️ Espelhar</Text>
-                      </TouchableOpacity>
-                      <TouchableOpacity
-                        style={[styles.decoActionBtn, { backgroundColor: '#ef4444' }]}
-                        onPress={() => { removeFarmDecoration(d.id); setSelectedDecoId(null); }}
-                        activeOpacity={0.8}
-                      >
-                        <Text style={styles.decoActionBtnText}>🗑 Remover</Text>
-                      </TouchableOpacity>
-                    </View>
-                  )}
-                </View>
-              );
-            })}
-
-            {/* ── Placement preview ─────────────────────────────────── */}
-            {isPlacing && (() => {
-              const rawType = placingDecoType ?? (movingDecoId ? farmDecorations.find((d) => d.id === movingDecoId)?.type : null);
-              if (!rawType) return null;
-              const isAsfaltoPrev = isAsfalto(rawType);
-              // When placing a new tile, respect user's chosen type; auto-connect only applies when moving existing tiles
-              const isMoving = !!movingDecoId;
-              const previewType = (isAsfaltoPrev && isMoving && asfaltoPreviewMeta) ? asfaltoPreviewMeta.type : rawType;
-              const previewRotation = (isAsfaltoPrev && isMoving && asfaltoPreviewMeta) ? asfaltoPreviewMeta.rotation : 0;
-              const cat = DECO_CATALOG[previewType] ?? DECO_CATALOG[rawType];
-              if (!cat) return null;
-              const pad = 6;
-              const w = cat.displayW;
-              const h = cat.displayH;
-              const outlineColor = placingValid ? '#22c55e' : '#ef4444';
-              const cx = pad + w / 2;
-              const cy = pad + h / 2;
-              const rectPoints = `${pad},${pad} ${pad + w},${pad} ${pad + w},${pad + h} ${pad},${pad + h}`;
-              return (
-                <Animated.View
-                  style={{
-                    position: 'absolute',
-                    left: 0,
-                    top: 0,
-                    width: w + 2 * pad,
-                    height: h + 2 * pad,
-                    opacity: 0.9,
-                    zIndex: 20,
-                    transform: [
-                      { translateX: Animated.subtract(decoAnimPos.x, cx) as any },
-                      { translateY: Animated.subtract(decoAnimPos.y, cy) as any },
-                    ],
-                  }}
-                  pointerEvents="none"
-                >
-                  <Image
-                    source={cat.image}
-                    style={{
-                      position: 'absolute',
-                      left: pad,
-                      top: pad,
-                      width: w,
-                      height: h,
-                      transform: [
-                        { rotate: `${previewRotation}deg` },
-                        { scaleX: cat.mirror ? -1 : 1 },
-                      ],
-                    }}
-                    resizeMode={cat.iso ? 'stretch' : 'contain'}
-                  />
-                  <Svg
-                    width={w + 2 * pad}
-                    height={h + 2 * pad}
-                    style={{ position: 'absolute', top: 0, left: 0 }}
-                  >
-                    <Polygon
-                      points={rectPoints}
-                      fill="none"
-                      stroke={outlineColor}
-                      strokeWidth="2"
-                    />
-                  </Svg>
-                  <View style={{
-                    position: 'absolute',
-                    top: 0, left: 0, right: 0, bottom: 0,
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                  }}>
-                    <View style={{
-                      backgroundColor: 'rgba(0,0,0,0.65)',
-                      borderRadius: 20,
-                      width: 36,
-                      height: 36,
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                    }}>
-                      <Text style={{ fontSize: 20, lineHeight: 22 }}>✥</Text>
-                    </View>
-                  </View>
-                </Animated.View>
-              );
-            })()}
-
-            {/* Incubadoras: ~2 quadros à frente da casa. Ovo fica ATRÁS do ninho. */}
-            {farmEggSlots.slice(0, maxSlots).map((ownedId, idx) => {
-              const owned = collection.find((entry) => entry.ownedId === ownedId);
-              if (!owned) return null;
-              const info = farmProcessInfo(ownedId);
-              const p = nestPositions[idx];
-              const element = info?.char?.element ?? 'NULL';
-              const glow: Record<string, string> = {
-                FIRE:'#ff5a36', WATER:'#38bdf8', PLANT:'#4ade80', WIND:'#a7f3d0', EARTH:'#b7791f',
-                LIGHTNING:'#fde047', LIGHT:'#fff7ae', DARK:'#a855f7', ICE:'#bae6fd', METAL:'#cbd5e1', NULL:'#e5e7eb',
-              };
-              return (
-                <View key={ownedId} style={{ position:'absolute', left:p.x-26, top:p.y-31, width:52, height:52, zIndex:6 }}>
-                  {info?.ready && <View pointerEvents="none" style={{ position:'absolute', left:11, top:10, width:30, height:30, borderRadius:15, backgroundColor:glow[element] ?? '#e5e7eb', opacity:0.42 }} />}
-                  <View style={{ position:'absolute', left:15.5, top:10, zIndex:1 }}>
-                    <AnimatedEgg characterId={owned.characterId} element={element} size={21} />
-                    {hatchingEggId === ownedId && (
-                      <View style={{ position:'absolute', left:2.5, top:0.5, width:16, height:20, borderRadius:9, backgroundColor:'#fff', opacity:0.92 }} />
-                    )}
-                  </View>
-                  <View pointerEvents="none" style={{ position:'absolute', left:0, top:0, zIndex:2 }}>
-                    <StaticAssetModel
-                      asset={INCUBATOR_MODELS[tamerId ?? ''] ?? INCUBATOR_MODELS.tamer_tai}
-                      name="Incubadora"
-                      size={52}
-                      fallback={<Image source={EGG_NEST} resizeMode="contain" style={{ width:52, height:52 }} />}
-                    />
-                  </View>
-
-                </View>
-              );
-            })}
-
-            {/* Iluminação/clima atrás dos Digimons para manter sprites 100% opacos */}
-            {skyTint !== null && (
-              <View style={{ position:'absolute', top:0, left:0, width:FARM_CANVAS_W, height:FARM_CANVAS_H, backgroundColor:skyTint, pointerEvents:'none', zIndex:4 }} />
-            )}
-          {/* ── Weather overlay ───────────────────────────────────────── */}
-          {weather !== 'clear' && (
-            <View style={{ position:'absolute', top:0, left:0, width:FARM_CANVAS_W, height:FARM_CANVAS_H, overflow:'hidden', pointerEvents:'none', zIndex:5 }}>
-              {/* Atmosfera: chuva escurece/esfria a cena; neve cria névoa clara. */}
-              <View style={{
-                ...StyleSheet.absoluteFillObject,
-                backgroundColor: weather === 'rain' ? 'rgba(12,32,55,0.28)' : 'rgba(225,240,255,0.16)',
-              }} />
-              {weather === 'rain' && rainAnims.map((anim, i) => {
-                const cfg = rainCfg[i];
-                const yPos = anim.interpolate({ inputRange:[0,1], outputRange:[-45,FARM_CANVAS_H+45] });
-                const xDrift = anim.interpolate({ inputRange:[0,1], outputRange:[0,cfg.drift] });
-                return (
-                  <Animated.View key={`rp${i}`} style={{
-                    position:'absolute', left:cfg.x, top:yPos as any,
-                    width:cfg.w, height:cfg.len,
-                    backgroundColor:`rgba(190,225,255,${cfg.op})`,
-                    borderRadius:1,
-                    transform:[{ translateX:xDrift as any },{ rotate:'-12deg' }],
-                  }} />
-                );
-              })}
-              {weather === 'rain' && Array.from({ length: 22 }, (_, i) => (
-                <View key={`splash${i}`} style={{
-                  position:'absolute',
-                  left:(i*83)%FARM_CANVAS_W,
-                  top:FARM_CANVAS_H-18-((i*47)%180),
-                  width:6+(i%3)*3,
-                  height:2,
-                  borderRadius:6,
-                  borderWidth:1,
-                  borderColor:'rgba(205,235,255,0.72)',
-                  transform:[{ rotate:`${(i%2?8:-8)}deg` }],
-                }} />
-              ))}
-              {weather === 'snow' && snowAnims.map((anim, i) => {
-                const cfg = snowCfg[i];
-                const yPos = anim.interpolate({ inputRange:[0,1], outputRange:[-20,FARM_CANVAS_H+20] });
-                const sway = anim.interpolate({ inputRange:[0,0.25,0.5,0.75,1], outputRange:[0,cfg.drift,-cfg.drift*0.55,cfg.drift*0.7,0] });
-                const spin = anim.interpolate({ inputRange:[0,1], outputRange:['0deg', i%2===0?'260deg':'-220deg'] });
-                return (
-                  <Animated.View key={`sp${i}`} style={{
-                    position:'absolute', left:cfg.x, top:yPos as any,
-                    width:cfg.sz, height:cfg.sz,
-                    backgroundColor:`rgba(255,255,255,${cfg.op})`,
-                    borderRadius:cfg.sz,
-                    shadowColor:'#fff', shadowOpacity:0.35, shadowRadius:2,
-                    transform:[{ translateX:sway as any },{ rotate:spin as any }],
-                  }} />
-                );
-              })}
-              {weather === 'snow' && (
-                <View style={{ position:'absolute', left:0, right:0, bottom:0, height:48, backgroundColor:'rgba(240,248,255,0.20)' }} />
-              )}
-            </View>
-          )}
-
-
-            {roamingSlots.map((ownedId, slotIdx) => {
-              const owned = collection.find((c) => c.ownedId === ownedId);
-              const slotChar = owned ? (getCharacter(owned.characterId) ?? CHARACTERS[owned.characterId]) : null;
-              if (!owned) return null;
-              const rarity = String(slotChar?.rarity ?? 'ROOKIE');
-              // Escala visual da DigiFarm por fase:
-              // BABY < TRAINING (+10%) < ROOKIE (+20%) < CHAMPION (+20%) < ULTIMATE/MEGA (+10%).
-              const BABY_FARM_SIZE = 48;
-              const farmSizeByRarity: Record<string, number> = {
-                EGG: 44,
-                BABY: BABY_FARM_SIZE,
-                TRAINING: BABY_FARM_SIZE * 1.10,
-                ROOKIE: BABY_FARM_SIZE * 1.10 * 1.20,
-                CHAMPION: BABY_FARM_SIZE * 1.10 * 1.20 * 1.20,
-                ULTIMATE: BABY_FARM_SIZE * 1.10 * 1.20 * 1.20 * 1.10,
-                MEGA: BABY_FARM_SIZE * 1.10 * 1.20 * 1.20 * 1.10,
-                ULTRA: BABY_FARM_SIZE * 1.10 * 1.20 * 1.20 * 1.10,
-                BURST: BABY_FARM_SIZE * 1.10 * 1.20 * 1.20 * 1.10,
-              };
-              const size = farmSizeByRarity[rarity] ?? farmSizeByRarity.ROOKIE;
-              const bubble = bubbles[slotIdx];
-
-              return (
-                <Animated.View
-                  key={ownedId}
-                  style={[
-                    styles.digimonOnFarm,
-                    {
-                      transform: [
-                        { translateX: Animated.subtract(digiAnims[slotIdx].x, size / 2) as any },
-                        { translateY: Animated.subtract(digiAnims[slotIdx].y, size / 2) as any },
-                      ],
-                    },
-                  ]}
-                >
-                  {bubble && (
-                    <Animated.View
-                      style={[
-                        styles.bubbleWrapper,
-                        { bottom: size + 6, opacity: bubbleOpaqs[slotIdx], transform: [{ translateY: bubbleTransY[slotIdx] }] },
-                      ]}
-                    >
-                      {bubble.type === 'emoji' ? (
-                        <Text style={{ fontSize: 28 }}>{bubble.text}</Text>
-                      ) : (
-                        <View style={[styles.bubbleBox, bubble.type === 'thought' ? styles.thoughtBox : styles.speechBox]}>
-                          {bubble.type === 'thought' && <Text style={styles.bubbleDots}>• •</Text>}
-                          <Text style={styles.bubbleText}>{bubble.text}</Text>
-                        </View>
-                      )}
-                    </Animated.View>
-                  )}
-                  {/* Digimon shadow — positioned at character feet */}
-                  <View style={{
-                    position: 'absolute',
-                    left: size / 2 + sunParams.ox * 0.2 - size * 0.22,
-                    top: size * 0.52,
-                    width: size * 0.44,
-                    height: size * 0.44,
-                    borderRadius: size * 0.22,
-                    backgroundColor: `rgba(0,0,0,${(sunParams.op * 0.85).toFixed(2)})`,
-                    transform: [{ scaleY: 0.3 }],
-                  }} />
-                  <Animated.View style={{ transform: [{ scaleX: digiScaleX[slotIdx] }] }}>
-                    <TouchableOpacity onPress={() => handleDigimonPress(ownedId, slotIdx)} activeOpacity={0.8}>
-                      <CharacterAvatar characterId={owned.characterId} size={size} />
-                    </TouchableOpacity>
-                  </Animated.View>
-                </Animated.View>
-              );
-            })}
-
-          </Animated.View>
-
-          {/* ── Zoom controls ─────────────────────────────────────────── */}
-          {!isPlacing && (
-            <View style={styles.zoomControls}>
-              <TouchableOpacity style={styles.zoomBtn} onPress={() => applyZoom(userZoomRef.current * 1.3)} activeOpacity={0.75}>
-                <Text style={styles.zoomBtnText}>+</Text>
-              </TouchableOpacity>
-              <Text style={styles.zoomLabel}>{Math.round(userZoom * 100)}%</Text>
-              <TouchableOpacity style={styles.zoomBtn} onPress={() => applyZoom(userZoomRef.current / 1.3)} activeOpacity={0.75}>
-                <Text style={styles.zoomBtnText}>−</Text>
-              </TouchableOpacity>
-            </View>
-          )}
-        </View>
-
+          <View style={{ width: viewW, height: frameH, alignItems: 'center', justifyContent: 'center' }}>
+            <Text style={styles.islandError}>{t('farm.islandError', 'A ilha 3D está indisponível neste dispositivo.')}</Text>
+          </View>
         )}
 
         {/* HUD */}
@@ -1780,46 +827,31 @@ export default function DigifarmScreen() {
         {/* ── Confirm / Cancel placement overlay ────────────────────── */}
         {isPlacing && (
           <View style={[styles.placingOverlay, { width: viewW }]}>
-            {(placingDecoType || showIsland) ? (
-              <>
-                <Text style={styles.placingHint}>
-                  {placingValid ? (
-                    <>
-                      {'Arraste · '}
-                      {placingDecoType && <Text style={{ color: '#fbbf24', fontWeight: '800' }}>
-                        {`×${Math.max(0, farmDecorInventory[placingDecoType] ?? 0)} restantes`}
-                      </Text>}
-                    </>
-                  ) : (
-                    <Text style={{ color: '#ef4444', fontWeight: '800' }}>⚠ Posição inválida!</Text>
-                  )}
-                </Text>
-                <View style={{ flexDirection: 'row', gap: 16 }}>
-                  <TouchableOpacity style={[styles.placingBtn, { backgroundColor: '#ef4444' }]} onPress={cancelDecoPlacement} activeOpacity={0.8}>
-                    <Text style={styles.placingBtnText}>✕ Cancelar</Text>
-                  </TouchableOpacity>
-                  <TouchableOpacity
-                    style={[styles.placingBtn, { backgroundColor: placingValid ? '#22c55e' : '#6b7280', opacity: placingValid ? 1 : 0.6 }]}
-                    onPress={confirmDecoPlacement}
-                    activeOpacity={placingValid ? 0.8 : 1}
-                  >
-                    <Text style={styles.placingBtnText}>✓ Confirmar</Text>
-                  </TouchableOpacity>
-                </View>
-              </>
-            ) : (
-              <>
-                <Text style={styles.placingHint}>
-                  {placingValid
-                    ? 'Segure e arraste · Solte para confirmar'
-                    : <Text style={{ color: '#ef4444', fontWeight: '800' }}>⚠ Posição inválida!</Text>
-                  }
-                </Text>
-                <TouchableOpacity style={[styles.placingBtn, { backgroundColor: '#ef4444' }]} onPress={cancelDecoPlacement} activeOpacity={0.8}>
-                  <Text style={styles.placingBtnText}>✕ Cancelar</Text>
-                </TouchableOpacity>
-              </>
-            )}
+            <Text style={styles.placingHint}>
+              {placingValid ? (
+                <>
+                  {'Arraste · '}
+                  {placingDecoType && <Text style={{ color: '#fbbf24', fontWeight: '800' }}>
+                    {`×${Math.max(0, farmDecorInventory[placingDecoType] ?? 0)} restantes`}
+                  </Text>}
+                </>
+              ) : (
+                <Text style={{ color: '#ef4444', fontWeight: '800' }}>⚠ Posição inválida!</Text>
+              )}
+            </Text>
+            <View style={{ flexDirection: 'row', gap: 16 }}>
+              <TouchableOpacity style={[styles.placingBtn, { backgroundColor: '#ef4444' }]} onPress={cancelDecoPlacement} activeOpacity={0.8}>
+                <Text style={styles.placingBtnText}>✕ Cancelar</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={[styles.placingBtn, { backgroundColor: placingValid && showIsland ? '#22c55e' : '#6b7280' }]}
+                onPress={confirmDecoPlacement}
+                disabled={!placingValid || !showIsland}
+                activeOpacity={placingValid ? 0.8 : 1}
+              >
+                <Text style={styles.placingBtnText}>✓ Confirmar</Text>
+              </TouchableOpacity>
+            </View>
           </View>
         )}
 
@@ -1858,9 +890,9 @@ export default function DigifarmScreen() {
                 const hasPlaced = farmDecorations.some((d) => d.type === type);
                 if (qty === 0 && !hasPlaced) return null;
                 return (
-                  <View key={type} style={styles.decoInventoryRow}>
+                  <View key={type} style={[styles.decoInventoryRow, { flexWrap: 'wrap' }]}>
                     <FarmDecorationThumbnail type={type} name={cat.name} tamerId={tamerId}
-                      fallback={<Image source={cat.image} style={{ width: 64, height: 40 }} resizeMode="contain" />} />
+                      fallback={null} />
                     <View style={{ flex: 1 }}>
                       <Text style={styles.decoInventoryName}>{cat.name}</Text>
                       <Text style={styles.decoInventorySub}>
@@ -1868,7 +900,7 @@ export default function DigifarmScreen() {
                         {hasPlaced ? ' · Colocado no campo' : ''}
                       </Text>
                     </View>
-                    {qty > 0 && (
+                    {qty > 0 && showIsland && (
                       <TouchableOpacity
                         style={styles.decoPlaceBtn}
                         onPress={() => enterDecoPlacement(type)}
@@ -1877,6 +909,20 @@ export default function DigifarmScreen() {
                         <Text style={styles.decoPlaceBtnText}>Colocar</Text>
                       </TouchableOpacity>
                     )}
+                    {showIsland && farmDecorations.filter((decoration) => decoration.type === type).map((decoration, index) => (
+                      <View key={decoration.id} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, width: '100%' }}>
+                        <Text style={styles.decoInventorySub}>{cat.name} {index + 1}</Text>
+                        <TouchableOpacity onPress={() => enterDecoPlacement(type, decoration.id)}>
+                          <Text style={styles.decoPlaceBtnText}>Mover</Text>
+                        </TouchableOpacity>
+                        <TouchableOpacity onPress={() => mirrorFarmDecoration(decoration.id)}>
+                          <Text style={styles.decoPlaceBtnText}>Espelhar</Text>
+                        </TouchableOpacity>
+                        <TouchableOpacity onPress={() => removeFarmDecoration(decoration.id)}>
+                          <Text style={styles.decoPlaceBtnText}>Remover</Text>
+                        </TouchableOpacity>
+                      </View>
+                    ))}
                   </View>
                 );
               })}
@@ -1904,7 +950,7 @@ export default function DigifarmScreen() {
                   return (
                     <TouchableOpacity
                       key={ownedId}
-                      onPress={() => handleDigimonPress(ownedId, i)}
+                      onPress={() => handleDigimonPress(ownedId)}
                       activeOpacity={0.8}
                       style={[styles.slotFilled, isSelected && styles.slotFilledSelected]}
                     >
@@ -2287,7 +1333,7 @@ const styles = StyleSheet.create({
   bubbleDots: { fontSize: 9, color: '#7c3aed', marginBottom: 1 },
   bubbleText: { fontSize: 10, color: '#1e293b', fontWeight: '600', textAlign: 'center' },
 
-  hudTop: { position: 'absolute' as const, left: 12, right: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  hudTop: { position: 'absolute' as const, left: 12, right: 12, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 6 },
   hudPill: { flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: 'rgba(7,24,44,0.88)', borderRadius: 8, borderWidth: 1, borderColor: '#246187', paddingHorizontal: 10, paddingVertical: 6 },
   hudTitle: { fontSize: 12, fontWeight: '900' as const, color: '#fff', letterSpacing: 0.5 },
   hudSub: { fontSize: 11, color: 'rgba(255,255,255,0.75)', fontWeight: '700' },

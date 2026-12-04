@@ -354,6 +354,18 @@ export default function RootLayout() {
 
   const fontsReady = fontsLoaded || !!fontError;
 
+  useEffect(() => {
+    if (Platform.OS !== 'web') return;
+    const style = document.createElement('style');
+    style.textContent = `
+      * { scrollbar-width: none !important; -ms-overflow-style: none !important; }
+      *::-webkit-scrollbar { display: none !important; }
+    `;
+    document.head.appendChild(style);
+    return () => style.remove();
+  }, []);
+
+
   if (fontsLoaded) {
     if (Platform.OS === 'web' && typeof document !== 'undefined') {
       if (!document.getElementById('__silkscreen_gfont')) {

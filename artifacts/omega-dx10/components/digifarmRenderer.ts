@@ -30,28 +30,6 @@ type Actor = {
 const MIN_DISTANCE = 1.03;
 const MAX_DISTANCE = 3.8;
 const OVERVIEW_DISTANCE = 2.7;
-const FRONT_POLAR = MathUtils.degToRad(70);
-const TOP_POLAR = 0.001;
-const FRAME_MARGIN = 0.91;
-
-function distanceToFrame(island: Group, center: Vector3, polar: number, verticalFov: number) {
-  const forward = new Vector3(0, Math.cos(polar), Math.sin(polar));
-  const up = new Vector3(0, Math.sin(polar), -Math.cos(polar));
-  const aperture = Math.tan(MathUtils.degToRad(verticalFov) / 2) * FRAME_MARGIN;
-  const point = new Vector3();
-  let distance = MIN_DISTANCE;
-  island.traverse((object) => {
-    const mesh = object as Mesh;
-    const positions = mesh.isMesh ? mesh.geometry.getAttribute('position') : undefined;
-    if (!positions) return;
-    for (let index = 0; index < positions.count; index++) {
-      point.fromBufferAttribute(positions, index).applyMatrix4(mesh.matrixWorld).sub(center);
-      distance = Math.max(distance, point.dot(forward)
-        + Math.max(Math.abs(point.x), Math.abs(point.dot(up))) / aperture);
-    }
-  });
-  return distance;
-}
 const INCUBATOR_HEIGHT = 0.058;
 const EGG_HEIGHT = INCUBATOR_HEIGHT * 0.42;
 const LOADER = new GLTFLoader();
@@ -190,7 +168,9 @@ export function createDigifarmRenderer(
   let farmWeather: 'clear' | 'rain' | 'snow' = 'clear';
   const camera = new PerspectiveCamera(34, 1, 0.012, 25);
   const controls = new OrbitControls(camera, canvas);
-  controls.enablePan = false;
+  controls.mouseButtons.LEFT = MOUSE.PAN;
+  controls.mouseButtons.RIGHT = MOUSE.ROTATE;
+  controls.touches.ONE = TOUCH.ROTATE;
   controls.screenSpacePanning = true;
   controls.touches.TWO = TOUCH.DOLLY_PAN;
   controls.enableDamping = true;
@@ -224,25 +204,12 @@ export function createDigifarmRenderer(
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   scene.add(fill, sunlight, nests, legacy, previewGroup);
   let island: Group | undefined;
-  const islandBounds = new Box3();
   const viewCenter = new Vector3();
   const panOffset = new Vector3();
   const boundedTarget = new Vector3();
-  let overviewDistance = OVERVIEW_DISTANCE;
-  let dragPans = false;
-  let rotateWhenZoomed = false;
-
   function updateCameraInteraction() {
-    const distance = controls.getDistance();
-    const zoom = MathUtils.clamp((overviewDistance - distance) / (overviewDistance - MIN_DISTANCE), 0, 1);
-    const shouldPan = !rotateWhenZoomed && (dragPans ? zoom > 0.025 : zoom > 0.06);
-    if (shouldPan !== dragPans) {
-      dragPans = shouldPan;
-      controls.enablePan = shouldPan;
-      controls.mouseButtons.LEFT = shouldPan ? MOUSE.PAN : MOUSE.ROTATE;
-      controls.touches.ONE = shouldPan ? TOUCH.PAN : TOUCH.ROTATE;
-    }
-    panOffset.copy(controls.target).sub(viewCenter).clampLength(0, zoom * 0.68);
+    const zoom = MathUtils.clamp((OVERVIEW_DISTANCE - controls.getDistance()) / (OVERVIEW_DISTANCE - MIN_DISTANCE), 0, 1);
+    panOffset.copy(controls.target).sub(viewCenter).clampLength(0, MathUtils.lerp(0.4, 0.9, zoom));
     boundedTarget.copy(viewCenter).add(panOffset);
     camera.position.add(panOffset.copy(boundedTarget).sub(controls.target));
     controls.target.copy(boundedTarget);
@@ -282,7 +249,7 @@ export function createDigifarmRenderer(
         + Math.abs(sway) * EGG_HEIGHT * 0.075;
     }
     const distance = controls.getDistance();
-    const zoomFade = MathUtils.smoothstep(distance, MIN_DISTANCE + 0.025, overviewDistance);
+    const zoomFade = MathUtils.smoothstep(distance, MIN_DISTANCE + 0.025, OVERVIEW_DISTANCE);
     if (!reducedMotion.matches) atmosphereTime += dt;
     atmosphere.update(atmosphereTime, farmHour, farmWeather, seasonUniform.value, zoomFade, camera);
     renderer.render(scene, camera);
@@ -296,10 +263,6 @@ export function createDigifarmRenderer(
       raycaster.setFromCamera(pointer, camera);
       if (!raycaster.ray.intersectPlane(ground, hit)) return;
       return islandCoordinates(hit.x, hit.z);
-    },
-    setRotateWhenZoomed(value: boolean) {
-      rotateWhenZoomed = value;
-      updateCameraInteraction();
     },
     setEditing(editing: boolean) { controls.enabled = !editing; },
     setPreviewPosition(placement?: DigifarmDecorationPlacement & { valid: boolean }) {
@@ -346,23 +309,6 @@ export function createDigifarmRenderer(
       fill.intensity = 1.05 + daylight * 1.2;
       sunlight.intensity = 0.49 + daylight * 1.86;
     },
-    view(mode: 'front' | 'top') {
-      const polar = mode === 'front' ? FRONT_POLAR : TOP_POLAR;
-      controls.enableDamping = false;
-      controls.update();
-      if (!island || islandBounds.isEmpty()) {
-        viewCenter.set(0, 0, 0);
-        overviewDistance = OVERVIEW_DISTANCE;
-      } else {
-        islandBounds.getCenter(viewCenter);
-        overviewDistance = distanceToFrame(island, viewCenter, polar, camera.fov);
-      }
-      controls.target.copy(viewCenter);
-      camera.position.copy(viewCenter).add(new Vector3().setFromSpherical(new Spherical(overviewDistance, polar, 0)));
-      controls.update();
-      controls.enableDamping = true;
-      updateCameraInteraction();
-    },
     async setIsland(uri: string) {
       const request = ++islandRequest;
       const { scene: model } = await LOADER.loadAsync(uri);
@@ -370,7 +316,6 @@ export function createDigifarmRenderer(
       if (island) { scene.remove(island); disposeSceneObjects(island); }
       island = model;
       scene.add(island);
-      islandBounds.setFromObject(island);
       atmosphere.setTerrain(island);
       applyFarmSeasonMaterials(island, seasonUniform);
       return true;

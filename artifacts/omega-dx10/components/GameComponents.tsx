@@ -11,7 +11,7 @@ import {
 } from '@/constants/gameData';
 import { CHARACTER_SPRITE_SHEETS, EGG_IMAGES } from '@/constants/characterImages';
 import { getCharacterImageSource, getCharacterImageScale, getCharacter, getRawCatalogDigimons, getApiUrl } from '@/constants/digimon';
-import { IdleDigimonAvatar, StaticAssetModel } from '@/components/IdleDigimonAvatar';
+import { getDigimonModelAsset, IdleDigimonAvatar, StaticAssetModel } from '@/components/IdleDigimonAvatar';
 import { SpriteSheet } from '@/components/SpriteSheet';
 import { ScanCrystal } from '@/components/ScanCrystal';
 import { OwnedCharacter } from '@/context/GameContext';
@@ -82,7 +82,10 @@ export function AnimatedEgg({ characterId, element, size }: { characterId: strin
         asset={getEggModelAsset(characterId, element)}
         name={characterName || 'Digitama'}
         size={size}
-        fallback={<Image source={imgSource} style={{ width: size, height: size }} contentFit="contain" autoplay />}
+        fallback={Platform.OS === 'web'
+          ? <Feather name="box" size={size * 0.5} color="#9ac2a9" />
+          : <Image source={imgSource} style={{ width: size, height: size }} contentFit="contain" autoplay />
+        }
       />
     </Animated.View>
   );
@@ -123,14 +126,17 @@ const AVATAR_SCALE: Record<string, number> = {
 const IDLE_STAGE_SCALE = { BABY: 0.65, TRAINING: 0.7, ROOKIE: 0.64 } as const;
 
 export function CharacterAvatar({ characterId, size = 72, borderColor, bgColor, dimmed, plain, ascensionStars = 0, showIdleModel = false, staticPose = false, idleModelScale, bancoStage, fitIdleModel, allowOrbit }: AvatarProps) {
-  const catalogImage = staticPose ? getRawCatalogDigimons().find((entry) => entry.id === characterId && entry.hasImage) : undefined;
-  const img = getCharacterImageSource(characterId);
+  const char = getCharacter(characterId) ?? CHARACTERS[characterId];
+  const hasModel = Platform.OS === 'web' && getDigimonModelAsset(characterId, char?.name ?? '') !== undefined;
+  const catalogImage = staticPose && !hasModel
+    ? getRawCatalogDigimons().find((entry) => entry.id === characterId && entry.hasImage)
+    : undefined;
+  const img = hasModel ? undefined : getCharacterImageSource(characterId);
   const avatarFallback = catalogImage
     ? <Image source={{ uri: `${getApiUrl()}/digimons/catalog/${catalogImage.dbId}/image` }}
         style={{ width: size, height: size }} contentFit="contain" autoplay={false} />
     : null;
   const sprite = CHARACTER_SPRITE_SHEETS[characterId];
-  const char = getCharacter(characterId) ?? CHARACTERS[characterId];
   const elemData = char ? ELEMENTS[char.element] : null;
   const bc = borderColor ?? elemData?.color ?? '#00d4ff';
   const baseImageScale = AVATAR_SCALE[characterId] ?? getCharacterImageScale(characterId);
@@ -174,7 +180,7 @@ export function CharacterAvatar({ characterId, size = 72, borderColor, bgColor, 
       )}
       {isEgg ? (
         <AnimatedEgg characterId={characterId} element={char?.element ?? 'NULL'} size={size * 0.6} />
-      ) : showIdleModel ? (
+      ) : (showIdleModel || hasModel) ? (
         <IdleDigimonAvatar
           characterId={characterId}
           name={char?.name}
@@ -182,7 +188,7 @@ export function CharacterAvatar({ characterId, size = 72, borderColor, bgColor, 
           framedScale={(idleModelScale ?? 1) * stageScale}
           bancoStage={bancoStage}
           fitIdleModel={fitIdleModel}
-          staticPose={staticPose}
+          staticPose={staticPose || !showIdleModel}
           allowOrbit={allowOrbit}
           fallback={avatarFallback ?? <Feather name="zap" size={size * 0.5} color={bc} />}
         />
