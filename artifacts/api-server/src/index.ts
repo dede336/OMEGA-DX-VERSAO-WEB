@@ -1,5 +1,7 @@
 import { createServer } from "http";
 import { execSync } from "child_process";
+import { db } from "@workspace/db";
+import { sql } from "drizzle-orm";
 import { fileURLToPath } from "url";
 import path from "path";
 import app from "./app";
@@ -47,6 +49,8 @@ async function runSeed() {
 
 async function main() {
   await autoMigrate();
+  // Production can receive an API artifact before its source checkout is updated.
+  await db.execute(sql`ALTER TABLE "users" ADD COLUMN IF NOT EXISTS "country_code" text`);
   const httpServer = createServer(app);
   initSocket(httpServer);
   await new Promise<void>((resolve, reject) => {

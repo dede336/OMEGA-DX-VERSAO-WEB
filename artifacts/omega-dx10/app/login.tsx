@@ -9,6 +9,7 @@ import { useAuth } from '@/context/AuthContext';
 import { useGame } from '@/context/GameContext';
 import { useLanguage } from '@/context/LanguageContext';
 import PixelBox from '@/components/PixelBox';
+import FarmCountryPicker from '@/components/FarmCountryPicker';
 
 type Mode = 'login' | 'register';
 
@@ -24,6 +25,7 @@ export default function LoginScreen() {
   const [mode, setMode]         = useState<Mode>('login');
   const [username, setUsername] = useState('');
   const [email, setEmail]       = useState('');
+  const [countryCode, setCountryCode] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError]       = useState('');
   const [loading, setLoading]   = useState(false);
@@ -35,6 +37,10 @@ export default function LoginScreen() {
       setError(t('login.error.empty'));
       return;
     }
+    if (mode === 'register' && !countryCode) {
+      setError('Selecione seu país.');
+      return;
+    }
     setLoading(true);
     try {
       if (mode === 'login') {
@@ -43,7 +49,7 @@ export default function LoginScreen() {
         // Calling loadFromCloud here races with the previous user's storageKey.
         await login(username.trim(), password);
       } else {
-        await register(username.trim(), password, email.trim() || undefined);
+        await register(username.trim(), password, email.trim() || undefined, countryCode);
       }
       router.replace('/intro' as never);
     } catch (e: unknown) {
@@ -134,6 +140,8 @@ export default function LoginScreen() {
                   <Text style={styles.requiredTag}>{t('login.required')}</Text>
                 </PixelBox>
               )}
+
+              {mode === 'register' && <FarmCountryPicker value={countryCode} onChange={setCountryCode} />}
 
               {/* Password */}
               <PixelBox style={styles.inputWrapper} bgColor="#0a0a0f">

@@ -11,6 +11,9 @@ import type { DigifarmActor, DigifarmDecorationPlacement, DigifarmEgg } from './
 import { FARM_SURFACE, inFrontOfHouse, islandCoordinates, islandXZ } from './digifarmPosition';
 import { disposeSceneObjects } from './sceneResources';
 import { createFarmAtmosphere } from './digifarmAtmosphere';
+import { applyFarmSeasonMaterials } from './digifarmSeasonMaterials';
+import { FARM_SEASONS } from '@/constants/farmSeasons';
+import type { FarmSeason } from '@/constants/farmSeasons';
 
 type Actor = {
   input: DigifarmActor;
@@ -183,6 +186,7 @@ export function createDigifarmRenderer(
   const atmosphere = createFarmAtmosphere(atmosphereGroup);
   let atmosphereTime = 0;
   let farmHour = 12;
+  const seasonUniform = { value: 1 };
   let farmWeather: 'clear' | 'rain' | 'snow' = 'clear';
   const camera = new PerspectiveCamera(34, 1, 0.012, 25);
   const controls = new OrbitControls(camera, canvas);
@@ -226,11 +230,12 @@ export function createDigifarmRenderer(
   const boundedTarget = new Vector3();
   let overviewDistance = OVERVIEW_DISTANCE;
   let dragPans = false;
+  let rotateWhenZoomed = false;
 
   function updateCameraInteraction() {
     const distance = controls.getDistance();
     const zoom = MathUtils.clamp((overviewDistance - distance) / (overviewDistance - MIN_DISTANCE), 0, 1);
-    const shouldPan = dragPans ? zoom > 0.025 : zoom > 0.06;
+    const shouldPan = !rotateWhenZoomed && (dragPans ? zoom > 0.025 : zoom > 0.06);
     if (shouldPan !== dragPans) {
       dragPans = shouldPan;
       controls.enablePan = shouldPan;
@@ -279,7 +284,7 @@ export function createDigifarmRenderer(
     const distance = controls.getDistance();
     const zoomFade = MathUtils.smoothstep(distance, MIN_DISTANCE + 0.025, overviewDistance);
     if (!reducedMotion.matches) atmosphereTime += dt;
-    atmosphere.update(atmosphereTime, farmHour, farmWeather, zoomFade, camera);
+    atmosphere.update(atmosphereTime, farmHour, farmWeather, seasonUniform.value, zoomFade, camera);
     renderer.render(scene, camera);
   });
 
@@ -291,6 +296,10 @@ export function createDigifarmRenderer(
       raycaster.setFromCamera(pointer, camera);
       if (!raycaster.ray.intersectPlane(ground, hit)) return;
       return islandCoordinates(hit.x, hit.z);
+    },
+    setRotateWhenZoomed(value: boolean) {
+      rotateWhenZoomed = value;
+      updateCameraInteraction();
     },
     setEditing(editing: boolean) { controls.enabled = !editing; },
     setPreviewPosition(placement?: DigifarmDecorationPlacement & { valid: boolean }) {
@@ -329,6 +338,7 @@ export function createDigifarmRenderer(
       }
     },
     resize(size: number) { renderer.setSize(size, size, false); },
+    setSeason(season: FarmSeason) { seasonUniform.value = FARM_SEASONS.indexOf(season); },
     setWeather(weather: 'clear' | 'rain' | 'snow') { farmWeather = weather; },
     setHour(hour: number) {
       farmHour = hour;
@@ -362,6 +372,7 @@ export function createDigifarmRenderer(
       scene.add(island);
       islandBounds.setFromObject(island);
       atmosphere.setTerrain(island);
+      applyFarmSeasonMaterials(island, seasonUniform);
       return true;
     },
     setActors(list: readonly DigifarmActor[]) {

@@ -57,6 +57,22 @@ void main() {
   gl_FragColor = vec4(result.rgb / result.a * tint, result.a * opacity);
 }`;
 
+const sunVertex = `
+varying vec2 discUv;
+void main() {
+  discUv = uv;
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+}`;
+
+const sunFragment = `
+varying vec2 discUv;
+void main() {
+  float r = length(discUv - vec2(.5)) * 2.0;
+  float glow = (1.0 - smoothstep(.43, 1.0, r)) * .8;
+  float disc = 1.0 - smoothstep(.43, .59, r);
+  gl_FragColor = vec4(mix(vec3(1.0,.79,.51),vec3(1.0,.93,.70),disc), max(glow,disc));
+}`;
+
 const waterVertex = `
 varying vec3 worldPoint;
 void main() {
@@ -66,7 +82,8 @@ void main() {
 
 const waterFragment = `
 uniform sampler2D coastline;
-uniform float time, storm, daylight, sunshine;
+uniform float time, storm, daylight, sunshine, season;
+uniform vec3 sunDirection;
 varying vec3 worldPoint;
 void main() {
   vec2 p = worldPoint.xz;
@@ -86,6 +103,7 @@ void main() {
   float w3 = sin(p.x*101.0 - p.y*74.0 - time*1.65);
   float ripple = w1*.50 + w2*.32 + w3*.18;
   vec3 color = mix(vec3(0.13, 0.35, 0.49), vec3(0.30, 0.71, 0.66), shallow);
+  if (season > 2.5) color = mix(color, vec3(.22,.43,.61) + shallow * vec3(.21,.24,.25), .62);
   color = mix(color, vec3(0.19, 0.31, 0.39) + shallow * vec3(0.12, 0.21, 0.17), storm * .76);
   color += ripple * (0.019 + storm * .016) / (1.0 + r * .25);
   float foamBand = exp(-abs(edge - 0.018 - sin(time*.9+angle*13.0)*.009) * 53.0);
@@ -93,7 +111,7 @@ void main() {
   color = mix(color, vec3(0.79, 0.94, 0.90), foam * smoothstep(-.033,.008,edge) * (0.48 + daylight*.52));
   vec3 V = normalize(cameraPosition - worldPoint);
   vec3 normal = normalize(vec3(ripple * .034, 1.0, w2*.045 + w3*.02));
-  vec3 light = normalize(vec3(.61,.32,-.72));
+  vec3 light = sunDirection;
   float sheen = pow(max(dot(reflect(-light, normal), V),0.0),38.0);
   float glints = pow(max(ripple,0.0),3.0) * exp(-abs(p.x-p.y*.48-.48)*3.0);
   color += vec3(1.0,.70,.33) * (sheen*.35 + glints*.21) * sunshine;
@@ -131,6 +149,13 @@ function coastSegments(terrain: Object3D) {
 
 export function createFarmAtmosphere(parent: Group) {
   const geometry = new BoxGeometry(1, 1, 1);
+  const direction = new Vector3();
+  const sun = new Mesh(new PlaneGeometry(2.25, 2.25), new ShaderMaterial({
+    vertexShader: sunVertex, fragmentShader: sunFragment, transparent: true, depthWrite: false,
+  }));
+  sun.name = 'Farm Sun';
+  sun.renderOrder = -2;
+  parent.add(sun);
   const sizes = [1.36,.85,1.04,1.54,.97,1.20,1.45,.82,1.10,1.58,.94,1.25,1.43,.87,1.23,1.31,1.48,1.1];
   const clouds = sizes.map((size, index) => {
     const material = new ShaderMaterial({
@@ -151,7 +176,7 @@ export function createFarmAtmosphere(parent: Group) {
   coastline.needsUpdate = true;
   const water = new Mesh(new PlaneGeometry(19, 19), new ShaderMaterial({
     vertexShader: waterVertex, fragmentShader: waterFragment, transparent: true, depthWrite: true,
-    uniforms: { coastline: { value: coastline }, time: { value: 0 }, storm: { value: 0 }, daylight: { value: 1 }, sunshine: { value: 1 } },
+    uniforms: { coastline: { value: coastline }, time: { value: 0 }, storm: { value: 0 }, daylight: { value: 1 }, sunshine: { value: 1 }, season: { value: 1 }, sunDirection: { value: direction } },
   }));
   water.rotation.x = -Math.PI / 2;
   water.position.y = WATER_Y;
@@ -181,9 +206,17 @@ export function createFarmAtmosphere(parent: Group) {
       coastline.needsUpdate = true;
       water.visible = true;
     },
-    update(time: number, hour: number, weather: Weather, fade: number, camera: Camera) {
+    update(time: number, hour: number, weather: Weather, season: number, fade: number, camera: Camera) {
       const storm = weather === 'rain' ? 1 : weather === 'snow' ? .23 : 0;
       const night = hour < 5 || hour >= 20;
+      const progress = MathUtils.clamp((hour - 5) / 15, 0, 1);
+      const altitude = MathUtils.degToRad(2 + Math.sin(progress * Math.PI) * 53);
+      const azimuth = progress * Math.PI;
+      direction.set(-Math.cos(azimuth) * Math.cos(altitude), Math.sin(altitude), -Math.sin(azimuth) * Math.cos(altitude));
+      sun.visible = !night && storm < .5;
+      sun.position.copy(direction).multiplyScalar(12.5);
+      sun.quaternion.copy(camera.quaternion);
+      water.material.uniforms.season.value = season;
       const daylight = MathUtils.clamp(Math.min((hour - 4.6) / 2, (20.3 - hour) / 2), .15, 1);
       const count = Math.min(sizes.length, (night ? 8 : hour < 12 ? 14 : 16) + (storm > .5 ? 2 : 0));
       water.material.uniforms.time.value = time;
@@ -212,6 +245,9 @@ export function createFarmAtmosphere(parent: Group) {
       water.geometry.dispose();
       water.material.dispose();
       coastline.dispose();
+      parent.remove(sun);
+      sun.geometry.dispose();
+      sun.material.dispose();
     },
   };
 }

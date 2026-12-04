@@ -49,6 +49,7 @@ export function createDigiFarmDecorationScene(template: ArrayBuffer, decorations
     const { x, z } = islandXZ(decoration.x, decoration.y);
     scene.nodes.push(model.nodes.length);
     model.nodes.push({
+      name: decoration.type,
       mesh,
       translation: [x, FARM_SURFACE, z],
       rotation: [0, Math.sin(halfYaw), 0, Math.cos(halfYaw)],

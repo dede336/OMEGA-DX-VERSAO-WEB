@@ -1,3 +1,5 @@
+import type { FarmSeason } from '@/constants/farmSeasons';
+
 export interface DigifarmDecorationPlacement {
   type: string;
   x: number;
@@ -21,6 +23,7 @@ export interface DigifarmEgg {
 export interface DigifarmIslandProps {
   size: number;
   farmHour: number;
+  season: FarmSeason;
   weather: 'clear' | 'rain' | 'snow';
   actors: readonly DigifarmActor[];
   eggs: readonly DigifarmEgg[];

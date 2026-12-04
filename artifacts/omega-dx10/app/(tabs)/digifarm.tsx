@@ -16,6 +16,9 @@ import { CharacterAvatar, AnimatedEgg, getEggModelAsset } from '@/components/Gam
 import { StaticAssetModel, getDigimonModelAsset } from '@/components/IdleDigimonAvatar';
 import EvolutionAnimation from '@/components/EvolutionAnimation';
 import DigifarmIsland from '@/components/DigifarmIsland';
+import FarmCountryPicker from '@/components/FarmCountryPicker';
+import { FARM_SEASONS, getFarmSeason } from '@/constants/farmSeasons';
+import type { FarmSeason } from '@/constants/farmSeasons';
 import FarmDecorationThumbnail from '@/components/FarmDecorationThumbnail';
 import { FARM_DECOR_MODELS } from '@/constants/farmDecor';
 import ENERGY_PILL_IMAGE from '@/constants/energyPillImage';
@@ -365,7 +368,7 @@ export default function DigifarmScreen() {
     placeFarmDecoration, moveFarmDecoration, mirrorFarmDecoration, removeFarmDecoration,
     placeAsfaltoAutoConnect, moveAsfaltoAutoConnect,
   } = useGame();
-  const { getApiUrl } = useAuth();
+  const { getApiUrl, user, updateCountry } = useAuth();
   const apiUrl = getApiUrl();
   const { t } = useLanguage();
 
@@ -469,6 +472,12 @@ export default function DigifarmScreen() {
     op: parseFloat((0.72 + ((i * 17) % 28) / 100).toFixed(2)),
   })), []);
   const farmHour = farmTime.getHours() + farmTime.getMinutes() / 60;
+  const [seasonPreview, setSeasonPreview] = useState<FarmSeason | 'auto'>('auto');
+  const automaticSeason = getFarmSeason(user?.countryCode, farmTime);
+  const season = user?.isAdmin && seasonPreview !== 'auto' ? seasonPreview : automaticSeason;
+  const seasonLabels: Record<FarmSeason | 'auto', string> = {
+    auto: 'Auto', spring: 'Primavera', summer: 'Verão', autumn: 'Outono', winter: 'Inverno',
+  };
   const sunParams = useMemo(() => {
     const h = farmHour;
     if (h < 5 || h >= 20) return { ox: 0, oy: 3, op: 0.12 };
@@ -1198,10 +1207,29 @@ export default function DigifarmScreen() {
           )
         )}
 
+        {showIsland && !isPlacing && user?.isAdmin && (
+          <View style={[styles.tabRow, { width: viewW, flexWrap: 'wrap' }]}>
+            {(['auto', ...FARM_SEASONS] as const).map((option) => (
+              <TouchableOpacity key={option} accessibilityRole="button" accessibilityState={{ selected: seasonPreview === option }}
+                onPress={() => setSeasonPreview(option)}
+                style={[styles.tabBtn, seasonPreview === option && styles.tabBtnActive, { flexGrow: 1, flexBasis: '29%' }]}>
+                <Text style={[styles.tabBtnText, seasonPreview === option && styles.tabBtnTextActive]}>{seasonLabels[option]}</Text>
+              </TouchableOpacity>
+            ))}
+          </View>
+        )}
+        {showIsland && !isPlacing && user && !user.countryCode && (
+          <View style={{ width: viewW, marginBottom: 6 }}>
+            <FarmCountryPicker onChange={(code) => {
+              void updateCountry(code).catch((error: unknown) => Alert.alert('País', error instanceof Error ? error.message : 'Não foi possível salvar.'));
+            }} />
+          </View>
+        )}
+
         {/* ── Wrapper: mapa + slots + moldura ─────────────────────────── */}
         <View style={{ position: 'relative', width: viewW, minHeight: frameH + 330 }}>
 
-        {showIsland ? <DigifarmIsland size={viewW} farmHour={farmHour} weather={weather} onError={onIslandError} decorations={islandDecorations} preview={islandPreview} onPlacePosition={(x, y) => setDecoPos(
+        {showIsland ? <DigifarmIsland size={viewW} farmHour={farmHour} season={season} weather={weather} onError={onIslandError} decorations={islandDecorations} preview={islandPreview} onPlacePosition={(x, y) => setDecoPos(
           clamp(x * (FARM_CANVAS_W - 200) + 100, GREEN.minX, GREEN.maxX),
           clamp(y * (FARM_CANVAS_H - 200) + 100, GREEN.minY, GREEN.maxY),
         )} tamerId={tamerId} actors={islandActors} eggs={islandEggs} incubatorAsset={INCUBATOR_MODELS[tamerId ?? ''] ?? INCUBATOR_MODELS.tamer_tai} /> : (

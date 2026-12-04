@@ -18,9 +18,16 @@ function isEmailFormat(value: string) {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
 }
 
+function readCountryCode(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  const code = value.trim().toUpperCase();
+  if (!/^[A-Z]{2}$/.test(code) || ["ZZ", "EU", "UN", "XA", "XB"].includes(code)) return null;
+  return new Intl.DisplayNames(["en"], { type: "region", fallback: "none" }).of(code) ? code : null;
+}
+
 // POST /auth/register
 router.post("/register", async (req, res) => {
-  const { username, password, email } = req.body as { username?: string; password?: string; email?: string };
+  const { username, password, email, countryCode } = req.body as { username?: string; password?: string; email?: string; countryCode?: unknown };
   if (!username || !password) {
     res.status(400).json({ error: "username e password são obrigatórios" });
     return;
@@ -35,6 +42,11 @@ router.post("/register", async (req, res) => {
   }
   if (password.length < 6) {
     res.status(400).json({ error: "Senha deve ter ao menos 6 caracteres" });
+    return;
+  }
+  const normalizedCountry = readCountryCode(countryCode);
+  if (!normalizedCountry) {
+    res.status(400).json({ error: "Selecione seu país para criar a conta" });
     return;
   }
   const EXEMPT_USERNAMES = ["dede336"];
@@ -65,12 +77,12 @@ router.post("/register", async (req, res) => {
   const isAdminAccount = username === "dede336";
   const [user] = await db
     .insert(usersTable)
-    .values({ username, email: normalizedEmail, passwordHash, role: "user", isAdmin: isAdminAccount })
+    .values({ username, email: normalizedEmail, countryCode: normalizedCountry, passwordHash, role: "user", isAdmin: isAdminAccount })
     .returning();
   const sessionId = randomUUID();
   await db.update(usersTable).set({ activeSessionId: sessionId, updatedAt: new Date() }).where(eq(usersTable.id, user.id));
   const token = signToken(user.id, user.username, user.isAdmin, user.role, sessionId);
-  res.status(201).json({ token, user: { id: user.id, username: user.username, email: user.email, isAdmin: user.isAdmin, role: user.role, createdAt: user.createdAt } });
+  res.status(201).json({ token, user: { id: user.id, username: user.username, email: user.email, countryCode: user.countryCode, isAdmin: user.isAdmin, role: user.role, createdAt: user.createdAt } });
 });
 
 // POST /auth/login
@@ -108,7 +120,7 @@ router.post("/login", async (req, res) => {
   const sessionId = randomUUID();
   await db.update(usersTable).set({ activeSessionId: sessionId, updatedAt: new Date() }).where(eq(usersTable.id, user.id));
   const token = signToken(user.id, user.username, user.isAdmin, user.role, sessionId);
-  res.json({ token, user: { id: user.id, username: user.username, email: user.email, isAdmin: user.isAdmin, role: user.role, createdAt: user.createdAt } });
+  res.json({ token, user: { id: user.id, username: user.username, email: user.email, countryCode: user.countryCode, isAdmin: user.isAdmin, role: user.role, createdAt: user.createdAt } });
 });
 
 // POST /auth/change-password
@@ -154,7 +166,7 @@ router.post("/change-password", requireAuth, async (req, res) => {
   res.json({
     message: "Senha alterada com sucesso",
     token,
-    user: { id: updatedUser.id, username: updatedUser.username, email: updatedUser.email, isAdmin: updatedUser.isAdmin, role: updatedUser.role, createdAt: updatedUser.createdAt },
+    user: { id: updatedUser.id, username: updatedUser.username, email: updatedUser.email, countryCode: updatedUser.countryCode, isAdmin: updatedUser.isAdmin, role: updatedUser.role, createdAt: updatedUser.createdAt },
   });
 });
 
@@ -173,7 +185,18 @@ router.get("/me", requireAuth, async (req, res) => {
     res.status(401).json({ error: "Usuário não encontrado" });
     return;
   }
-  res.json({ id: user.id, username: user.username, email: user.email, isAdmin: user.isAdmin, role: user.role, createdAt: user.createdAt });
+  res.json({ id: user.id, username: user.username, email: user.email, countryCode: user.countryCode, isAdmin: user.isAdmin, role: user.role, createdAt: user.createdAt });
+});
+
+router.patch("/country", requireAuth, async (req, res) => {
+  const countryCode = readCountryCode(req.body?.countryCode);
+  if (!countryCode) {
+    res.status(400).json({ error: "Selecione um país válido" });
+    return;
+  }
+  await db.update(usersTable).set({ countryCode, updatedAt: new Date() })
+    .where(eq(usersTable.id, req.auth!.userId));
+  res.json({ countryCode });
 });
 
 export default router;

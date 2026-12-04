@@ -9,6 +9,7 @@ export interface AuthUser {
   id: number;
   username: string;
   email?: string | null;
+  countryCode?: string | null;
   isAdmin: boolean;
   role: string;
   createdAt: string;
@@ -21,7 +22,8 @@ interface AuthContextValue {
   serverOffline: boolean;
   retryAuth: () => void;
   login: (usernameOrEmail: string, password: string) => Promise<void>;
-  register: (username: string, password: string, email?: string) => Promise<void>;
+  register: (username: string, password: string, email: string | undefined, countryCode: string) => Promise<void>;
+  updateCountry: (countryCode: string) => Promise<void>;
   changePassword: (currentPassword: string, newPassword: string) => Promise<void>;
   logout: () => Promise<void>;
   getApiUrl: () => string;
@@ -35,6 +37,7 @@ const AuthContext = createContext<AuthContextValue>({
   retryAuth: () => {},
   login: async () => {},
   register: async () => {},
+  updateCountry: async () => {},
   changePassword: async () => {},
   logout: async () => {},
   getApiUrl: () => '/api',
@@ -228,6 +231,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
               id: data.id,
               username: data.username,
               email: data.email ?? null,
+              countryCode: data.countryCode ?? null,
               isAdmin: data.isAdmin ?? false,
               role: data.role ?? 'user',
               createdAt: data.createdAt,
@@ -284,14 +288,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       id: data.user.id,
       username: data.user.username,
       email: data.user.email ?? null,
+      countryCode: data.user.countryCode ?? null,
       isAdmin: data.user.isAdmin ?? false,
       role: data.user.role ?? 'user',
       createdAt: data.user.createdAt,
     });
   }
 
-  async function register(username: string, password: string, email?: string) {
-    const res = await apiFetch('/auth/register', undefined, { username, password, email: email || undefined });
+  async function register(username: string, password: string, email: string | undefined, countryCode: string) {
+    const res = await apiFetch('/auth/register', undefined, { username, password, email: email || undefined, countryCode });
     const data = await readApiResponse<{ error?: string; token: string; user: AuthUser }>(res);
     if (!res.ok) throw new Error(data.error ?? 'Erro ao criar conta');
     await AsyncStorage.setItem(AUTH_TOKEN_KEY, data.token);
@@ -300,10 +305,23 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       id: data.user.id,
       username: data.user.username,
       email: data.user.email ?? null,
+      countryCode: data.user.countryCode ?? null,
       isAdmin: data.user.isAdmin ?? false,
       role: data.user.role ?? 'user',
       createdAt: data.user.createdAt,
     });
+  }
+
+  async function updateCountry(countryCode: string) {
+    if (!token) throw new Error('Entre na sua conta para definir o país.');
+    const response = await fetchWithTimeout(`${apiUrl.current}/auth/country`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ countryCode }),
+    }, AUTH_TIMEOUT_MS);
+    const data = await readApiResponse<{ countryCode: string; error?: string }>(response);
+    if (!response.ok) throw new Error(data.error ?? 'Não foi possível salvar o país.');
+    setUser((current) => current ? { ...current, countryCode: data.countryCode } : current);
   }
 
   async function changePassword(currentPassword: string, newPassword: string) {
@@ -341,6 +359,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       id: data.user.id,
       username: data.user.username,
       email: data.user.email ?? null,
+      countryCode: data.user.countryCode ?? null,
       isAdmin: data.user.isAdmin ?? false,
       role: data.user.role ?? 'user',
       createdAt: data.user.createdAt,
@@ -376,7 +395,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const getApiUrl = useCallback(() => apiUrl.current, []);
 
   return (
-    <AuthContext.Provider value={{ user, token, isAuthLoaded, serverOffline, retryAuth, login, register, changePassword, logout, getApiUrl }}>
+    <AuthContext.Provider value={{ user, token, isAuthLoaded, serverOffline, retryAuth, login, register, updateCountry, changePassword, logout, getApiUrl }}>
       {children}
     </AuthContext.Provider>
   );
