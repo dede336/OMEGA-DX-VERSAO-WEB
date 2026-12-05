@@ -1,3 +1,4 @@
+import type { ModelViewerElement } from '@google/model-viewer';
 import { createElement, useEffect, useRef, useState } from 'react';
 import { Asset } from 'expo-asset';
 import { getDigimonModelKey } from '@/constants/digimonModelKeys';
@@ -472,7 +473,7 @@ const FRAMED_CAMERA = {
 
 let viewerRegistration: Promise<unknown> | undefined;
 
-function IdleModel({ uri, name, size, fallback, framed, scale, bancoCamera = false, allowOrbit = false, frontAngle, orientation, animationName = 'idle', autoplay = true }: {
+function IdleModel({ uri, name, size, fallback, framed, scale, bancoCamera = false, allowOrbit = false, frontAngle, orientation, animationName = 'idle', autoplay = true, battleMotion }: {
   uri: string;
   name: string;
   size: number;
@@ -485,8 +486,9 @@ function IdleModel({ uri, name, size, fallback, framed, scale, bancoCamera = fal
   orientation?: string;
   animationName?: string | false;
   autoplay?: boolean;
+  battleMotion?: IdleDigimonAvatarProps['battleMotion'];
 }) {
-  const viewer = useRef<HTMLElement>(null);
+  const viewer = useRef<ModelViewerElement>(null);
   const [ready, setReady] = useState(false);
   const [loaded, setLoaded] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -514,6 +516,40 @@ function IdleModel({ uri, name, size, fallback, framed, scale, bancoCamera = fal
       element.removeEventListener('error', onError);
     };
   }, [ready, uri]);
+
+  useEffect(() => {
+    const element = viewer.current;
+    if (!loaded || !element || !battleMotion || !autoplay || !animationName) return;
+    const candidates = battleMotion.clip === 'attack'
+      ? ['attack', 'attack01']
+      : battleMotion.clip === 'special' ? ['special', 'special01'] : ['damage'];
+    const clip = candidates.map((name) => element.availableAnimations.find((available) =>
+      available.toLowerCase() === name,
+    )).find(Boolean);
+    if (!clip) {
+      if (element.animationName !== animationName) {
+        element.animationName = animationName;
+        element.play();
+      }
+      return;
+    }
+    const returnToIdle = () => {
+      element.animationName = animationName;
+      element.play();
+    };
+    let active = true;
+    element.animationName = clip;
+    void element.updateComplete.then(() => {
+      if (!active) return;
+      element.addEventListener('finished', returnToIdle, { once: true });
+      element.play({ repetitions: 1, pingpong: false });
+      element.currentTime = 0;
+    });
+    return () => {
+      active = false;
+      element.removeEventListener('finished', returnToIdle);
+    };
+  }, [loaded, animationName, autoplay, battleMotion]);
 
   if (failed) return fallback;
 
@@ -575,7 +611,7 @@ export function getDigimonModelAsset(characterId: string, name: string) {
   return getModelAsset(getDigimonModelKey(characterId), getDigimonModelKey(name));
 }
 
-export function IdleDigimonAvatar({ characterId, name, size, fallback, framedScale = 1, bancoStage, fitIdleModel, allowOrbit, staticPose }: IdleDigimonAvatarProps) {
+export function IdleDigimonAvatar({ characterId, name, size, fallback, framedScale = 1, bancoStage, fitIdleModel, allowOrbit, staticPose, battleMotion }: IdleDigimonAvatarProps) {
   const idKey = getDigimonModelKey(characterId);
   const nameKey = getDigimonModelKey(name ?? '');
   const framedModel = FRAMED_MODELS.get(idKey) ?? FRAMED_MODELS.get(nameKey);
@@ -606,6 +642,7 @@ export function IdleDigimonAvatar({ characterId, name, size, fallback, framedSca
       orientation={orientation}
       animationName='idle'
       autoplay={!staticPose}
+      battleMotion={battleMotion}
     />
   );
 }

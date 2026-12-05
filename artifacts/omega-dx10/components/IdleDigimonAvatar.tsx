@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react';
 import type { RarityId } from '@/constants/gameData';
 
+export type BattleModelMotion = { clip: 'attack' | 'damage' | 'special' };
+
 export interface IdleDigimonAvatarProps {
   characterId: string;
   name?: string;
@@ -10,6 +12,7 @@ export interface IdleDigimonAvatarProps {
   fitIdleModel?: boolean;
   staticPose?: boolean;
   allowOrbit?: boolean;
+  battleMotion?: BattleModelMotion;
   fallback: ReactNode;
 }
 

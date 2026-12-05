@@ -34,6 +34,7 @@ import {
   EquipBonuses,
   SPIRIT_MP_COST,
 } from '@/utils/battleEngine';
+import type { BattleModelMotion } from '@/components/IdleDigimonAvatar';
 import FarmDecorationThumbnail from '@/components/FarmDecorationThumbnail';
 import { HPBar, AttributeBadge, CharacterAvatar, ELEMENT_EMOJI } from '@/components/GameComponents';
 // Keep battle borders closed: clipping a bordered box removes its corners.
@@ -500,6 +501,9 @@ export default function BattleScreen() {
   }
 
   // ── Element hit flash ───────────────────────────────────────────────────────
+  const [enemyMotions, setEnemyMotions] = useState<Record<number, BattleModelMotion>>({});
+  const [playerMotion, setPlayerMotion] = useState<{ index: number; motion: BattleModelMotion } | null>(null);
+
   const [hitFlash, setHitFlash] = useState<{ element: ElementId; idx: number; key: number } | null>(null);
   const flashElementHit = useCallback((element: ElementId, idx: number) => {
     setHitFlash({ element, idx, key: Date.now() });
@@ -902,6 +906,8 @@ export default function BattleScreen() {
     setTeamFighters(fighters);
     setActiveTeamIdx(0);
     setEnemies(allEnemies);
+    setEnemyMotions({});
+    setPlayerMotion(null);
     facedScanIds.current = [...charIds];
     setEarnedScans([]);
     setBattleCharIds(charIds);
@@ -937,6 +943,8 @@ export default function BattleScreen() {
     currentWaveRef.current = nextWaveIndex;
     enemiesRef.current = nextEnemies;
     setEnemies(nextEnemies);
+    setEnemyMotions({});
+    setPlayerMotion(null);
     facedScanIds.current.push(...charIds);
     setBattleCharIds(charIds);
     targetIdxRef.current = -1;
@@ -1127,6 +1135,7 @@ export default function BattleScreen() {
 
     const action = enemyChooseAction(enemy);
     const result = executeTurn(enemy, target, action);
+    setEnemyMotions((previous) => ({ ...previous, [enemyIdx]: { clip: action === 'SPIRIT' ? 'special' : 'attack' } }));
     let newTargetHP = result.defenderResult.newHP;
     if (defendingPlayerIdxRef.current === targetPlayerIdx) {
       const guardedDamage = Math.max(1, Math.floor(result.defenderResult.damage * 0.5));
@@ -1160,6 +1169,7 @@ export default function BattleScreen() {
     addLog(result.defenderResult.log, lc);
     shake(playerShake);
     flashPlayerHit(enemy.element);
+    if (result.defenderResult.damage > 0) setPlayerMotion({ index: targetPlayerIdx, motion: { clip: 'damage' } });
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
 
     const updatedEnems = enems.map((e, i) =>
@@ -1285,6 +1295,8 @@ export default function BattleScreen() {
       ? (currentPF.spiritElement ?? currentPF.element)
       : (currentPF.attackElement ?? currentPF.element);
 
+    setPlayerMotion({ index: actingPlayerIdx, motion: { clip: action === 'SPIRIT' ? 'special' : 'attack' } });
+
     // ── Multi-target spirit ───────────────────────────────────────────────────
     if (action === 'SPIRIT' && currentPF.spiritHitsAll) {
       const spiritNewMP = Math.max(0, currentPF.currentMP - SPIRIT_MP_COST);
@@ -1312,6 +1324,13 @@ export default function BattleScreen() {
       setTeamFighters(updatedTeamAll); teamFightersRef.current = updatedTeamAll;
 
       setTimeout(() => {
+        setEnemyMotions((previous) => {
+          const next = { ...previous };
+          for (const { idx, res } of attackResults) {
+            if (res.defenderResult.damage > 0) next[idx] = { clip: 'damage' };
+          }
+          return next;
+        });
         attackResults.forEach(({ idx, res }) => {
           const lc = res.defenderResult.attrMult > 1 || res.defenderResult.elemMult > 1 ? '#22c55e' : colors.foreground;
           addLog(res.defenderResult.log, lc);
@@ -1395,6 +1414,9 @@ export default function BattleScreen() {
     setTimeout(() => {
       addLog(pResult.defenderResult.log, lc);
       shake(getEnemyShake(tIdx));
+      if (pResult.defenderResult.damage > 0) {
+        setEnemyMotions((previous) => ({ ...previous, [tIdx]: { clip: 'damage' } }));
+      }
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
 
       const hpBefore = target.currentHP;
@@ -1783,7 +1805,7 @@ export default function BattleScreen() {
                       <TargetReticle size={enemies.length === 1 ? 59 : 41} />
                     )}
                     <Animated.View style={{ transform: [{ translateX: getEnemyShake(i) }] }}>
-                      <CharacterAvatar showIdleModel characterId={charId} size={enemies.length === 1 ? 90 : 64} plain={hasBg} borderColor={hasBg ? 'transparent' : undefined} bgColor={hasBg ? 'transparent' : undefined} />
+                      <CharacterAvatar showIdleModel characterId={charId} battleMotion={enemyMotions[i]} size={enemies.length === 1 ? 90 : 64} plain={hasBg} borderColor={hasBg ? 'transparent' : undefined} bgColor={hasBg ? 'transparent' : undefined} />
                       {hitFlash?.idx === i && (
                         <ElementAttackEffect
                           key={hitFlash.key}
@@ -1859,7 +1881,7 @@ export default function BattleScreen() {
                     }}
                   />
                 )}
-                <CharacterAvatar showIdleModel characterId={pOwned?.characterId ?? ''} size={64} ascensionStars={pOwned?.ascensionStars} />
+                <CharacterAvatar showIdleModel characterId={pOwned?.characterId ?? ''} battleMotion={playerMotion?.index === activeTeamIdx ? playerMotion.motion : undefined} size={64} ascensionStars={pOwned?.ascensionStars} />
                 {playerHitFlash && (
                   <ElementAttackEffect key={playerHitFlash.key} element={playerHitFlash.element} />
                 )}

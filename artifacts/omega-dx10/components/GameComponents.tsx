@@ -12,6 +12,7 @@ import {
 import { CHARACTER_SPRITE_SHEETS, EGG_IMAGES } from '@/constants/characterImages';
 import { getCharacterImageSource, getCharacterImageScale, getCharacter, getRawCatalogDigimons, getApiUrl } from '@/constants/digimon';
 import { getDigimonModelAsset, IdleDigimonAvatar, StaticAssetModel } from '@/components/IdleDigimonAvatar';
+import type { BattleModelMotion } from '@/components/IdleDigimonAvatar';
 import { SpriteSheet } from '@/components/SpriteSheet';
 import { ScanCrystal } from '@/components/ScanCrystal';
 import { OwnedCharacter } from '@/context/GameContext';
@@ -94,6 +95,7 @@ export function AnimatedEgg({ characterId, element, size }: { characterId: strin
 // ─── CharacterAvatar ───────────────────────────────────────────────────────────
 interface AvatarProps {
   showIdleModel?: boolean;
+  battleMotion?: BattleModelMotion;
   staticPose?: boolean;
   idleModelScale?: number;
   bancoStage?: RarityId;
@@ -125,7 +127,7 @@ const AVATAR_SCALE: Record<string, number> = {
 
 const IDLE_STAGE_SCALE = { BABY: 0.65, TRAINING: 0.7, ROOKIE: 0.64 } as const;
 
-export function CharacterAvatar({ characterId, size = 72, borderColor, bgColor, dimmed, plain, ascensionStars = 0, showIdleModel = false, staticPose = false, idleModelScale, bancoStage, fitIdleModel, allowOrbit }: AvatarProps) {
+export function CharacterAvatar({ characterId, size = 72, borderColor, bgColor, dimmed, plain, ascensionStars = 0, showIdleModel = false, staticPose = false, idleModelScale, bancoStage, fitIdleModel, allowOrbit, battleMotion }: AvatarProps) {
   const char = getCharacter(characterId) ?? CHARACTERS[characterId];
   const hasModel = Platform.OS === 'web' && getDigimonModelAsset(characterId, char?.name ?? '') !== undefined;
   const catalogImage = staticPose && !hasModel
@@ -190,6 +192,7 @@ export function CharacterAvatar({ characterId, size = 72, borderColor, bgColor, 
           fitIdleModel={fitIdleModel}
           staticPose={staticPose || !showIdleModel}
           allowOrbit={allowOrbit}
+          battleMotion={battleMotion}
           fallback={avatarFallback ?? <Feather name="zap" size={size * 0.5} color={bc} />}
         />
       ) : sprite ? (
