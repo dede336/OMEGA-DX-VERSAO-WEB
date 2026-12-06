@@ -33,6 +33,10 @@ const OVERVIEW_DISTANCE = 2.7;
 const INCUBATOR_HEIGHT = 0.058;
 const EGG_HEIGHT = INCUBATOR_HEIGHT * 0.42;
 const LOADER = new GLTFLoader();
+const FLOATING_DIGIMON_ASSETS = new Set<number>([
+  require('../assets/models/yggdrasill7d6.glb'),
+  require('../assets/models/magnadramon.glb'),
+]);
 const assetUri = (id: number) => Asset.fromModule(id).uri;
 
 function mountOnGround(model: Group, height: number) {
@@ -64,7 +68,7 @@ function makeActor(input: DigifarmActor, model: GLTF): Actor {
   const position = islandXZ(input.position().x, input.position().y);
   group.position.set(position.x, FARM_SURFACE, position.z);
   const legs: Actor['legs'] = [];
-  if (!walk) {
+  if (!walk && !FLOATING_DIGIMON_ASSETS.has(input.asset)) {
     model.scene.traverse((object) => {
       if (!(object as Bone).isBone || !/(?:thigh|upleg|upperleg|(?:^|_)leg)(?:[_.-]?[lr]|left|right|[_.-]?\d+[_.-]?[lr])$/i.test(object.name)) return;
       const sign = /(?:l|left)$/i.test(object.name) ? 1 : -1;
@@ -100,6 +104,13 @@ function updateActor(actor: Actor, dt: number) {
     }
   }
   actor.walking = moving;
+  if (FLOATING_DIGIMON_ASSETS.has(actor.input.asset)) {
+    if (moving) actor.phase += dt * 2.4;
+    else mixer.update(dt);
+    const lift = moving ? actor.input.height * (0.12 + 0.035 * Math.sin(actor.phase)) : 0;
+    body.position.y = MathUtils.lerp(body.position.y, lift, 1 - Math.exp(-dt * 6));
+    return;
+  }
   for (const { bone, before } of actor.legs) bone.quaternion.copy(before);
   mixer.update(dt);
   if (!actor.walk && moving) actor.phase += dt * 10;
