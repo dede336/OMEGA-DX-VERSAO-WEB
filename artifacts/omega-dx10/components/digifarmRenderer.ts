@@ -60,9 +60,35 @@ function makeActor(input: DigifarmActor, model: GLTF): Actor {
   }
   const idle = idleClip && mixer.clipAction(idleClip);
   const walk = walkClip?.tracks.length ? mixer.clipAction(walkClip) : undefined;
+  const measurePose = () => {
+    model.scene.updateMatrixWorld(true);
+    return new Box3().setFromObject(model.scene, true);
+  };
   idle?.play();
   mixer.update(0);
-  const body = mountOnGround(model.scene, input.height);
+  const standingBounds = measurePose();
+  const animatedBounds = standingBounds.clone();
+  for (const action of [idle, walk]) {
+    if (!action) continue;
+    mixer.stopAllAction();
+    action.reset().play();
+    for (let frame = 0; frame < 8; frame += 1) {
+      mixer.setTime(action.getClip().duration * frame / 8);
+      animatedBounds.union(measurePose());
+    }
+  }
+  mixer.stopAllAction();
+  idle?.reset().play();
+  mixer.update(0);
+
+  const center = standingBounds.getCenter(new Vector3());
+  const size = animatedBounds.getSize(new Vector3());
+  const extent = Math.max(size.y, size.x / 1.25, size.z / 1.25);
+  if (!Number.isFinite(extent) || extent <= 0) throw new Error('Invalid DigiFarm actor bounds');
+  const body = new Group();
+  body.add(model.scene);
+  model.scene.position.sub(new Vector3(center.x, standingBounds.min.y, center.z));
+  body.scale.setScalar(input.height * 0.8 / extent);
   const group = new Group();
   group.add(body);
   const position = islandXZ(input.position().x, input.position().y);
