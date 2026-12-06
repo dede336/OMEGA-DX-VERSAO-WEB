@@ -473,7 +473,7 @@ const FRAMED_CAMERA = {
 
 let viewerRegistration: Promise<unknown> | undefined;
 
-function IdleModel({ uri, name, size, fallback, framed, scale, bancoCamera = false, allowOrbit = false, frontAngle, orientation, animationName = 'idle', autoplay = true, battleMotion }: {
+function IdleModel({ uri, name, size, fallback, framed, scale, bancoCamera = false, allowOrbit = false, frontAngle, orientation, animationName = 'idle', autoplay = true, battleMotion, reuseAttackForSpecial = false }: {
   uri: string;
   name: string;
   size: number;
@@ -484,6 +484,7 @@ function IdleModel({ uri, name, size, fallback, framed, scale, bancoCamera = fal
   allowOrbit?: boolean;
   frontAngle?: number;
   orientation?: string;
+  reuseAttackForSpecial?: boolean;
   animationName?: string | false;
   autoplay?: boolean;
   battleMotion?: IdleDigimonAvatarProps['battleMotion'];
@@ -520,9 +521,12 @@ function IdleModel({ uri, name, size, fallback, framed, scale, bancoCamera = fal
   useEffect(() => {
     const element = viewer.current;
     if (!loaded || !element || !battleMotion || !autoplay || !animationName) return;
+    const attackClips = ['attack', 'attack01'];
     const candidates = battleMotion.clip === 'attack'
-      ? ['attack', 'attack01']
-      : battleMotion.clip === 'special' ? ['special', 'special01'] : ['damage'];
+      ? attackClips
+      : battleMotion.clip === 'special'
+        ? ['special', 'special01', ...(reuseAttackForSpecial ? attackClips : [])]
+        : ['damage'];
     const clip = candidates.map((name) => element.availableAnimations.find((available) =>
       available.toLowerCase() === name,
     )).find(Boolean);
@@ -549,7 +553,7 @@ function IdleModel({ uri, name, size, fallback, framed, scale, bancoCamera = fal
       active = false;
       element.removeEventListener('finished', returnToIdle);
     };
-  }, [loaded, animationName, autoplay, battleMotion]);
+  }, [loaded, animationName, autoplay, battleMotion, reuseAttackForSpecial]);
 
   if (failed) return fallback;
 
@@ -607,6 +611,20 @@ function getModelAsset(idKey: string, nameKey: string) {
   return FRAMED_MODELS.get(idKey) ?? FRAMED_MODELS.get(nameKey) ?? MODELS.get(idKey) ?? MODELS.get(nameKey);
 }
 
+const MODELS_REUSING_ATTACK_FOR_SPECIAL = new Set([
+  'botamon', 'bukamon', 'candlemon', 'cherubimonx',
+  'coronamon', 'cresgarurumon', 'devidramon', 'evilcherubimonx',
+  'flaremon', 'gallantmonx', 'gracenovamon', 'growlmon',
+  'guilmon', 'hououmonx', 'junomon', 'kumbhiramon',
+  'kuramon', 'metabee', 'mihiramon', 'motimon',
+  'nyaromon', 'omedamon', 'omnimonmercifulmode', 'pabumon',
+  'pagumon', 'piximon', 'poyomon', 'punimon',
+  'rasenmon', 'slashangemon', 'snowagumon', 'superstarmon',
+  'tanemon', 'tsumemon', 'tsunomon', 'volcanicdramon',
+  'vorvomon', 'wanyamon', 'yokomon', 'yukimibotamon',
+  'zeedmillenniummon',
+].map((key) => getModelAsset(key, key)));
+
 export function getDigimonModelAsset(characterId: string, name: string) {
   return getModelAsset(getDigimonModelKey(characterId), getDigimonModelKey(name));
 }
@@ -643,6 +661,7 @@ export function IdleDigimonAvatar({ characterId, name, size, fallback, framedSca
       animationName='idle'
       autoplay={!staticPose}
       battleMotion={battleMotion}
+      reuseAttackForSpecial={MODELS_REUSING_ATTACK_FOR_SPECIAL.has(model)}
     />
   );
 }
